@@ -16,29 +16,20 @@ logo() { # filas del logo en LG; con GLITCH=1 desfasa y tiñe alguna
     LG+=("$pad$B$c1$a $c2${LOGO_TON[i]}")
   done; LG_W=61
 }
-# WH: el hecatónquiro, con un mundo en cada mano. El brazo de la opción elegida se
-# enciende desde el hombro hasta la mano. Debajo, un cubo por contenedor.
-titan() { # tamaño tecla tick activos pausados apagados mundos_sin_señal
-  local k s v=-1 t=$3 l='' c=0 n
-  case $2 in c) v=0 ;; i) v=1 ;; h|m) v=2 ;; r) v=3 ;; t) v=4 ;; g) v=5 ;; esac
+# WH: el hecatónquiro, con un mundo en cada mano. Se mueve solo, sin relación con el menú;
+# los mundos sin configurar van apagados. Debajo, un cubo por contenedor.
+titan() { # tamaño cuadro activos pausados apagados mundos_sin_señal
+  local k s l='' c=0 n q=$(($2 % TITAN_N))
   local -a P=([0]=$RED3 [1]=$RED [2]=$RED [3]=$RED2 [4]=$CYA [5]=$YEL)
   for k in 0 1 2 3 4 5; do
     for s in 0 1 2 3; do P[6 + 4 * k + s]=$ARMC; done
-    [[ $7 == *$k* ]] && P[30 + k]=$RED2 || P[30 + k]=$MAG
+    [[ $6 == *$k* ]] && P[30 + k]=$RED2 || P[30 + k]=$MAG
   done
-  ((t % 14 == 0)) && P[4]=$RED2
-  if ((v >= 0)); then
-    for s in 0 1 2 3; do ((s == t % 5)) && P[6 + 4 * v + s]=$WHT || P[6 + 4 * v + s]=$CYA; done
-    ((t % 5 == 4)) && P[30 + v]=$WHT || P[30 + v]=$CYA
-  fi
-  case $2 in
-    a) ((t % 2)) && P[5]=$WHT ;;
-    s) ((t % 2)) && P[4]=$WHT || P[4]=$CYA ;;
-    q) for k in "${!P[@]}"; do P[k]=$RED3; done; P[1]=$RED2 P[2]=$RED2 ;;
-  esac
-  "titan_$1"
-  n=$(($4 + $5 + $6)); ((n > WH_W / 2 - 2)) && n=$((WH_W / 2 - 2))
-  for ((c = 0; c < n; c++)); do if ((c < $4)); then l+="$CYA■ "; elif ((c < $4 + $5)); then l+="$YEL■ "; else l+="$RED2□ "; fi; done
+  (($2 % 47 == 46)) && P[4]=$RED2                    # pestañea
+  ((q % 10 < 2)) && P[5]=$WHT                       # late
+  "titan_$1_$q"
+  n=$(($3 + $4 + $5)); ((n > WH_W / 2 - 2)) && n=$((WH_W / 2 - 2))
+  for ((c = 0; c < n; c++)); do if ((c < $3)); then l+="$CYA■ "; elif ((c < $3 + $4)); then l+="$YEL■ "; else l+="$RED2□ "; fi; done
   s=$(((WH_W - 2 * n) / 2)); WH+=("${SPACES:0:s}$l${SPACES:0:WH_W - s - 2 * n}")
 }
 boot_fx() {
@@ -57,41 +48,44 @@ boot_fx() {
   done
 }
 screen_home() {
-  local cur=0 t=0 i k a b l ver='' on=0 pa=0 off=0 img='···' dang=0 ctx='' pid=0 last=-99 pad d g side row n nc=0 nm gtl='' ghl='' fresh=1 airy below nr wo mo tam WH_W=0 dim
+  local cur=0 t=0 i k a b l ver='' on=0 pa=0 off=0 img='···' dang=0 ctx='' pid=0 last=-99 pad d g side row n nc=0 nm=0 gtl='' ghl='' fresh=1 airy below nr wo mo tam WH_W=0 dim
   local -a LG WH M R_NAME R_URL R_USER G_NAME G_URL G_USR G_KND
   while :; do
     if ((SECONDS - last >= 5)) && ! { ((pid)) && kill -0 "$pid" 2>/dev/null; }; then home_poll & pid=$!; last=$SECONDS; fi
     if [[ -f $TMP/home ]]; then
-      ver=-; while read -r k a; do case $k in v) ver=$a ;; r) on=$a ;; p) pa=$a ;; s) off=$a ;; i) img=$a ;; d) dang=$a ;; x) ctx=$a ;; esac; done <"$TMP/home"
+      nm=0 ver=-; while read -r k a; do case $k in v) ver=$a ;; r) on=$a ;; p) pa=$a ;; s) off=$a ;; i) img=$a ;; d) dang=$a ;; x) ctx=$a ;; esac; done <"$TMP/home"
       rm -f "$TMP/home"; DOCKER_V=$ver; IDLE="docker $ver · context ${ctx:-?}"
       [[ $ver == - ]] && { on=0 pa=0 off=0 img=0; IDLE='NO DOCKER SIGNAL · try: sudo systemctl start docker'; }
     fi
-    ((fresh)) && { reg_load; fresh=0; nc=0; gt_load; for l in "${R_USER[@]}" "${G_USR[@]}"; do [[ $l ]] && ((++nc)); done
+    ((fresh)) && { reg_load; fresh=0 nm=0 nc=0; gt_load; for l in "${R_USER[@]}" "${G_USR[@]}"; do [[ $l ]] && ((++nc)); done
       for k in gitea github; do
         n=0 a=''; for i in "${!G_KND[@]}"; do [[ ${G_KND[i]} == "$k" ]] && { ((++n)); a=${G_NAME[i]}; [[ $k == github ]] && a=${G_USR[i]:-no account}; }; done
         case $n in 0) a='not set up' ;; 1) ;; *) a="$n servers" ;; esac; [[ $k == gitea ]] && gtl=$a || ghl=$a
       done; }
+    if ((!nm)); then   # el menú se rearma solo si cambió algún dato, no en cada cuadro
     M=("c|CONTAINERS|$on running of $((on + pa + off))" "i|IMAGES|$img local" 'h|DOCKER HUB|search and pull' "m|MY REPOS|${R_USER[0]:-no account}"
        "r|REGISTRIES|$(pl $((${#R_NAME[@]} - 1)) remote remote; echo "$REPLY")"
        "t|GITEA|${gtl:0:18}" "g|GITHUB|${ghl:0:18}" "3|K3S|$(k_bin && echo 'read only' || echo 'not installed')" "a|CREDENTIALS|$(pl $nc saved saved; echo "$REPLY")" 's|SYSTEM|disk and engine' "b|ABOUT|version $VERSION")
     for l in "${PROXIMAS[@]}"; do IFS='|' read -r k a b <<<"$l"; M+=("$k|$a|coming soon"); done
     M+=('q|DISCONNECT|'); nm=${#M[@]}
     [[ ! $ver ]] && M[0]='c|CONTAINERS|···' M[1]='i|IMAGES|···'
+    fi
     tui_size; L=(); hints '↑↓|move' 'enter|open' 'letter|shortcut' 'l|Español' 'v|certificates' 'q|quit'
-    g=0; ((FX && RANDOM % 14 == 0)) && g=1; logo $g
+    g=0; ((FX && RANDOM % 28 == 0)) && g=1; logo $g
+    ((FX)) && t=$((${EPOCHREALTIME//[!0-9]/} / 200000))   # el cuadro sale del reloj: las teclas no lo apuran
     pad=$(((COLS - LG_W) / 2)); ((pad < 0)) && pad=0
     # airy: un renglón libre entre opciones. El titán va al costado o debajo, según entre.
     airy=$((ROWS >= 34)) side=0 below=0 tam=''
     if ((COLS >= 106 && ROWS >= 40)); then side=1 tam=grande; elif ((COLS >= 92 && ROWS >= 26)); then side=1 tam=chico
     elif ((COLS >= 46 && ROWS >= 38)); then below=1 tam=chico; ((ROWS < 48)) && airy=0; fi
     WH=() dim=''; [[ $ver == - ]] && dim=01; [[ ${R_USER[0]} ]] || dim+=2; ((${#R_NAME[@]} > 1)) || dim+=3; [[ $gtl == 'not set up' ]] && dim+=4; [[ $ghl == 'not set up' ]] && dim+=5
-    [[ $tam ]] && titan "$tam" "${M[cur]%%|*}" "$t" "$on" "$pa" "$off" "x$dim"
+    [[ $tam ]] && titan "$tam" "$t" "$on" "$pa" "$off" "x$dim"
     n=$((airy ? 2 * nm - 1 : nm)) nr=$((airy ? 2 * nm - 1 : nm)); ((side && nr < ${#WH[@]})) && nr=${#WH[@]}
     mo=$(((nr - n) / 2)) wo=$(((nr - ${#WH[@]}) / 2))
     n=$(((ROWS - 4 - ${#LG[@]} - nr - 2 - (below ? ${#WH[@]} + 1 : 0)) / 2))
     for ((i = 0; i < n; i++)); do put ''; done
     for l in "${LG[@]}"; do put "${SPACES:0:pad}$l"; done
-    d="╱╱ MANAGE EVERYTHING ╱╱ $(printf '%(%H:%M:%S)T') ╱╱"
+    printf -v d '╱╱ MANAGE EVERYTHING ╱╱ %(%H:%M:%S)T ╱╱' -1
     ((ROWS > 16)) && put "${SPACES:0:(COLS > ${#d} ? (COLS - ${#d}) / 2 : 0)}$RED2$d"; ((ROWS > 18)) && put ''
     pad=$((side ? (COLS - 46 - WH_W) / 2 : (COLS - 42) / 2)); ((pad < 0)) && pad=0
     for ((row = 0; row < nr; row++)); do
@@ -108,7 +102,7 @@ screen_home() {
     done
     if ((below)); then put ''; pad=$(((COLS - WH_W) / 2)); ((pad < 0)) && pad=0; for l in "${WH[@]}"; do put "${SPACES:0:pad}$l"; done; fi
     FILTER='' bottom
-    read_key 0.4; ((++t))
+    ((FX && ${#WH[@]})) && read_key 0.2 || read_key 1
     case $KEY in
       UP|k|BACKTAB) cur=$(((cur + nm - 1) % nm)); continue ;; DOWN|j|TAB) cur=$(((cur + 1) % nm)); continue ;;
       HOME) cur=0 ;; END) cur=$((nm - 1)) ;;

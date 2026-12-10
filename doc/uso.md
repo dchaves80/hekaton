@@ -1,7 +1,7 @@
 # Uso
 
     hekaton                 abrir (o `hk`, que es lo mismo)
-    hekaton --sin-efectos   sin animación de arranque ni glitch
+    hekaton --sin-efectos   sin animaciones: conviene si la conexión es lenta
     hekaton --inseguro      sin verificar certificados, solo por esta vez
     hekaton --lang en       en inglés, solo por esta vez
     hekaton --about         versión, carpetas y dependencias, con lo que falta

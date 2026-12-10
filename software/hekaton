@@ -2,7 +2,7 @@
 # HEKATON - contenedores, registrys y repositorios en la terminal, estilo NODLAN
 set -u
 shopt -s extglob   # antes de leer los módulos: usan patrones extendidos
-VERSION=2.4.0
+VERSION=2.4.1
 if ((BASH_VERSINFO[0] < 5)); then echo 'hekaton: bash 5+' >&2; exit 1; fi
 
 CONF_LANG() { jq -r '.lang // ""' "${XDG_CONFIG_HOME:-$HOME/.config}/hekaton/config.json" 2>/dev/null; }
@@ -28,7 +28,7 @@ if ((AYUDA)); then
 
   hekaton                abre la interfaz
   hekaton --lang en      en inglés, solo por esta vez (es | en)
-  hekaton --sin-efectos  sin animación de arranque ni glitch
+  hekaton --sin-efectos  sin animaciones: conviene si la conexión es lenta
   hekaton --inseguro     sin verificar certificados, solo por esta vez
   hekaton --about        versión, carpetas y dependencias
   hekaton --version
@@ -38,7 +38,7 @@ Variables: HEKATON_NO_KEYRING=1 ignora el llavero del sistema." "HEKATON $VERSIO
 
   hekaton                open the interface
   hekaton --lang es      in Spanish, just this once (es | en)
-  hekaton --no-fx        no boot animation or glitch
+  hekaton --no-fx        no animations: better on slow connections
   hekaton --insecure     skip certificate checks, just this once
   hekaton --about        version, folders and dependencies
   hekaton --version

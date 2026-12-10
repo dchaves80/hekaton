@@ -23,7 +23,7 @@ hekaton            arranque, opciones y limpieza
     lib/certs.sh           certificados: excepciones y preguntas, para todos los servicios
     lib/k8s.sh             K3s y Kubernetes, solo lectura: todo pasa por kc
     lib/registry.sh    credenciales, Docker Hub y API de registrys
-    lib/titan.sh       el gigante de la portada; lo genera arte/titan.py (pillow y numpy)
+    lib/titan.sh       el gigante de la portada; sus cuadros los genera arte/titan.py (pillow y numpy)
     lib/en/            los mismos módulos en inglés, generados desde idiomas/en.txt
     lib/screens.sh     pantallas de Docker, portada y credenciales
     lib/gitea.sh       API de Gitea y git con credenciales

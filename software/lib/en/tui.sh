@@ -135,7 +135,7 @@ bottom() {
   if ((${FILTERING:-0})); then put " $YEL/ $TXT${FILTER}$YEL█ $DIM enter accept · esc clear"
   elif [[ $TOAST ]] && ((SECONDS < TOAST_T)); then s=${TOAST//$'\n'/ }; put " $TOAST_C$TXT${s:0:COLS-5}"
   elif [[ ${FILTER:-} ]]; then pl ${#V[@]} match matches; put " $YEL/ $TXT$FILTER $DIM($REPLY, esc clears)"
-  else put " $RED3▪ $( ((${TLS_OFF:-0})) && echo "$YEL⚠ certificates not verified · ")$DIM${IDLE:-}"; fi
+  else h=''; ((${TLS_OFF:-0})) && h="$YEL⚠ certificates not verified · "; put " $RED3▪ $h$DIM${IDLE:-}"; fi
   for h in "${HINTS[@]}"; do put "$h"; done
   flush
 }
