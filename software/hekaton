@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# HEKATON - contenedores, registrys y repositorios en la terminal, estilo NODLAN
+set -u
+shopt -s extglob   # antes de leer los módulos: usan patrones extendidos
+VERSION=2.0.0
+if ((BASH_VERSINFO[0] < 5)); then echo 'hekaton: bash 5+' >&2; exit 1; fi
+
+CONF_LANG() { jq -r '.lang // ""' "${XDG_CONFIG_HOME:-$HOME/.config}/hekaton/config.json" 2>/dev/null; }
+FX=1 IDIOMA='' AYUDA=0
+while (($#)); do case $1 in
+  --sin-efectos|--no-fx) FX=0 ;;
+  --lang|--idioma) IDIOMA=${2-}; shift; [[ $IDIOMA == @(es|en) ]] || { echo '--lang es | en' >&2; exit 2; } ;;
+  -v|--version) echo "hekaton $VERSION"; exit ;;
+  -h|--help|--ayuda) AYUDA=1 ;;
+  *) echo "hekaton: $1 ? (--help)" >&2; exit 2 ;;
+esac; shift; done
+# idioma: el pedido por opción, el elegido en la portada, o el del sistema
+[[ $IDIOMA ]] || IDIOMA=$(CONF_LANG)
+[[ $IDIOMA == @(es|en) ]] || case ${LC_ALL:-${LC_MESSAGES:-${LANG:-}}} in es*) IDIOMA=es ;; *) IDIOMA=en ;; esac
+di() { [[ $IDIOMA == es ]] && echo "$1" || echo "$2"; }
+
+if ((AYUDA)); then
+  di "HEKATON $VERSION - Docker, registrys, Gitea y GitHub con flechitas
+
+  hekaton                abre la interfaz
+  hekaton --lang en      en inglés, solo por esta vez (es | en)
+  hekaton --sin-efectos  sin animación de arranque ni glitch
+  hekaton --version
+
+El idioma se cambia con la tecla l en la portada y queda guardado.
+Variables: HEKATON_NO_KEYRING=1 ignora el llavero del sistema." "HEKATON $VERSION - Docker, registries, Gitea and GitHub from your arrow keys
+
+  hekaton                open the interface
+  hekaton --lang es      in Spanish, just this once (es | en)
+  hekaton --no-fx        no boot animation or glitch
+  hekaton --version
+
+Press l on the home screen to switch the language; the choice is saved.
+Variables: HEKATON_NO_KEYRING=1 ignores the system keyring."
+  exit
+fi
+
+faltan=''
+for c in docker jq curl; do command -v "$c" >/dev/null || faltan+=" $c"; done
+[[ $faltan ]] && { di "hekaton: falta instalar:$faltan" "hekaton: please install:$faltan" >&2; exit 1; }
+[[ -t 0 && -t 1 ]] || { di 'hekaton necesita una terminal interactiva' 'hekaton needs an interactive terminal' >&2; exit 1; }
+
+# textos en UTF-8 (para medir bien los anchos) y números con punto
+[[ $(locale charmap 2>/dev/null) == UTF-8 ]] || export LC_ALL=C.UTF-8
+export LC_NUMERIC=C
+
+DIR=$(dirname "$(realpath "${BASH_SOURCE[0]}")")
+umask 077
+BASE=${XDG_RUNTIME_DIR:-/tmp}
+for d in "$BASE"/hekaton.*.*; do   # restos de sesiones que murieron sin limpiar
+  p=${d#"$BASE"/hekaton.}; p=${p%%.*}
+  [[ -O $d && $p =~ ^[0-9]+$ ]] && ! kill -0 "$p" 2>/dev/null && rm -rf "$d"
+done
+TMP=$(mktemp -d "$BASE/hekaton.$$.XXXXXX") || exit 1
+STTY0=$(stty -g)
+# Primero borra los temporales (puede haber un token) y recién después toca la
+# terminal, que si se cerró de golpe ya no existe.
+salir() {
+  local rc=$?
+  trap '' HUP INT TERM
+  kill $(jobs -p) 2>/dev/null; wait 2>/dev/null
+  rm -rf "$TMP"
+  tui_off 2>/dev/null
+  exit $rc
+}
+trap salir EXIT
+trap 'exit 130' INT
+trap 'rm -rf "$TMP"; exit 143' TERM HUP   # puede llegar con salir() ya empezado
+trap 'RESIZED=1' WINCH
+
+# Los textos en inglés están en lib/en, que se genera desde lib (ver idiomas/generar.py).
+# Cambiar de idioma es volver a leer los módulos: la sesión sigue abierta.
+INICIO=1
+while :; do
+  for m in theme titan tui registry docker gitea github screens gitea_ui; do
+    f="$DIR/lib/$m.sh"; [[ $IDIOMA == en && -f $DIR/lib/en/$m.sh ]] && f="$DIR/lib/en/$m.sh"
+    . "$f" || exit 1
+  done
+  IDLE=$(di 'enlazando con docker…' 'linking with docker…') DOCKER_V='' OTRO_IDIOMA=0
+  ((INICIO)) && conf_init
+  tui_on
+  ((INICIO)) && boot_fx
+  INICIO=0
+  screen_home
+  ((OTRO_IDIOMA)) || break
+  tui_off; IDIOMA=$(CONF_LANG)
+done

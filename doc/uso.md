@@ -1,0 +1,31 @@
+# Uso
+
+    hekaton                 abrir (o `hk`, que es lo mismo)
+    hekaton --sin-efectos   sin animación de arranque ni glitch
+    hekaton --lang en       en inglés, solo por esta vez
+    hekaton --version
+
+## Idioma
+
+Español e inglés. `l` en la portada cambia al instante y queda guardado. Sin elección guardada
+usa el idioma del sistema.
+
+## Teclas
+
+En todas las listas: `↑↓` mover, `RePág/AvPág/Inicio/Fin`, `enter` menú de acciones,
+`/` filtrar, `espacio` marcar varios (contenedores e imágenes), `esc` o `q` volver.
+
+| Pantalla     | Teclas |
+|--------------|--------|
+| Contenedores | `s` encender/apagar · `r` reiniciar · `p` pausar · `l` logs en vivo · `e` shell · `i` inspeccionar · `t` procesos · `n` renombrar · `d` borrar · `a` solo activos |
+| Imágenes     | `x` ejecutar · `p` descargar · `u` subir · `t` etiquetar · `i` inspeccionar · `y` capas · `d` borrar · `o` ordenar · `z` limpiar sin nombre · `r` recargar |
+| Docker Hub   | `b` buscar · `c` cuenta · `enter` versiones |
+| Mis repos    | los de tu cuenta y tus organizaciones, privados primero · `v` solo privados / todos · `o` cambiar dueño · `m` recargar · `enter` versiones |
+| Versiones    | `p` descargar · `x` descargar y ejecutar · `i` ficha · `v` escribir versión |
+| Credenciales | `enter` configurar · `t` probar · `d` olvidar clave · `a` agregar registry, GitHub o Gitea · `x` quitar de la lista |
+| Registrys    | `a` agregar · `c` cuenta · `d` quitar · `enter` explorar (`g` abre un repositorio por nombre) |
+
+Apagar, reiniciar, borrar, subir, publicar y toda acción sobre varios a la vez piden
+confirmación, parada en NO.
+
+[← Índice](../README.md)

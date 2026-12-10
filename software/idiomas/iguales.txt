@@ -1,0 +1,329 @@
+{{.Server.Version}}
+{{.State}}
+^running
+^paused
+^(running|paused|)$
+$TMP/home.new
+$TMP/home.c
+$TMP/home
+{{.ID}}$US{{.CPUPerc}}$US{{.MemUsage}}$US{{.MemPerc}}$US{{.NetIO}}$US{{.PIDs}}
+$TMP/stats.new
+$TMP/stats
+{{.ID}}$US{{.Names}}$US{{.State}}$US{{.Status}}$US{{.Image}}$US{{.Ports}}
+$TMP/err
+${RED}cpu $CYA$s $TXT${CPU[$id]}  ${RED}mem $MAG$REPLY $TXT${MEM[$id]}
+command -v bash >/dev/null 2>&1 && exec bash || exec sh
+{{.Image}}
+{{.ID}}$US{{.Repository}}$US{{.Tag}}$US{{.Size}}$US{{.CreatedSince}}
+$TMP/img
+<none>
+$TMP/out
+variables
+no
+no,unless-stopped,always,on-failure
+docker ${cmd[*]}
+See 'docker
+docker run --help
+$TMP/err2
+0|Docker Hub${R_USER[0]:+  (${R_USER[0]})}
+gitea
+gitea+$1
+$1/api/v1
+https://api.$REPLY
+$1/api/v3
+containers.$REPLY
+url = $REPLY
+request = \"$1\"
+Authorization: token $G_TOK
+header = $REPLY
+X-GitHub-Api-Version: 2022-11-28
+data-binary = $REPLY
+Content-Type: application/json
+=https
+=http,https
+%{http_code}
+s/^curl: ([0-9]*) //
+string
+rate limit
+^x-ratelimit-reset:
+^x-github-sso:
+repository is empty
+does not match
+at least
+scope
+not accessible by
+min
+KB
+MB
+limit=50
+per_page=100
+$TMP/cut
+$p${sep}$size&page=$i
+^link:
+next
+array
+^x-total-count:
+$TMP/$o.json
+$TMP/resp.json
+fork
+/repos/$1
+$TMP/repo.json
+/repos/$1/languages
+$TMP/lang.json
+/repos/$1/contents${p:+/$p}?ref=$r
+dir
+submodule
+symlink
+file
+/repos/$1/git/trees/$r?recursive=true&per_page=1000&page=$i
+blob
+file|
+.tree | length
+.total_count // 0
+sha=${REPLY//\//%2F}&stat=false&verification=false&files=false
+&path=${REPLY//\//%2F}
+/repos/$1/commits?$q
+/repos/$1/branches
+/repos/$1/tags
+/repos/$1/releases
+/repos/$1/issues?type=$2&state=$3
+open
+/repos/$1/actions/tasks
+/repos/$1/wiki/pages
+.[] | [.sub_url, .title, .last_commit.author.name, (.last_commit.author.date | ago)] | f
+/packages/$REPLY
+/repos/$1/media/$p?ref=$r
+/repos/$1/contents?ref=${REPLY//\//%2F}
+^readme([.](md|txt|rst|org))?$
+/repos/$1/git/commits/$2?stat=true&verification=false&files=false
+commit
+/repos/$1/git/commits/$2.diff
+/repos/$1/pulls/$2.diff
+/repos/$1/issues/$2
+/repos/$1/pulls/$2
+/repos/$1/issues/$2/comments
+/repos/$1/releases/$2
+/repos/$1/wiki/page/$2
+.content_base64 | @base64d
+/repos/$1/media/$p?ref=${REPLY//\//%2F}
+$2.parcial
+.assets[$i].browser_download_url
+{new_branch_name: $n, old_ref_name: $o}
+$TMP/req.json
+/repos/$GR/branches
+/repos/$GR/branches/$REPLY
+/repos/$GR/contents/$REPLY
+{Do: $d}
+/repos/$GR/pulls/$1/merge
+credential.$G_BASE.helper
+!f() { test \"\$1\" = get && echo username=$G_USER && echo \"password=\$(secret-tool lookup service hekaton registry 'gitea+$G_BASE' user $G_USER)\"; }; f
+.clones[$k] = $p | .clone_dir = $d
+${BASH_REMATCH[1]}/pull/${BASH_REMATCH[2]}
+$TMP/${1:-texto}.md
+/repos/search?limit=1
+data
+CHK[gitea+$1]
+gitea+$url
+.gitea[$i].user = $u
+http://$url
+https://$url
+.gitea = (.gitea // []) + [{name: $n, url: $l, user: $u, kind: $k}]
+ISSUES|6r
+PRS|4r
+FAVS|6r
+{name: $n, description: $d, private: $p, auto_init: $i}
+forks ·
+releases${US}RELEASES${US}
+pulls${US}PULL REQUESTS${US}
+README ▸ $GR
+https,ssh
+$G_BASE/$full.git
+w|web
+$GR/src/branch/$REPLY/$rc
+$TMP/arch
+$TMP/arch/$n
+.down_dir = $d
+$TMP/arch/${REPLY##*/}
+$TMP/antes
+COMMIT ▸ $p
+Commit
+.commit.sha[0:8]
+{message: $m, branch: $b, sha: $s}
+COMMIT|9
+${GR##*/} ▸ COMMITS${path:+ ▸ $path}
+COMMIT ▸ ${REPLY:0:10}
+$GR/commit/$REPLY
+COMMIT|9|90
+c|commits
+COM|4r
+PULL REQUESTS
+[:space:]
+{body: $b}
+/repos/$GR/issues/$1/comments
+/repos/$GR/issues/$1
+.pull_request | (.merged // .merged_at) // false
+$JQG .title | c
+{state: $s}
+$TMP/issue.md
+{title: $t, body: $b}
+/repos/$GR/issues
+Issue #
+$TMP/pull.md
+{title: $t, head: $h, base: $b, body: $d}
+/repos/$GR/pulls
+Pull request #
+${GR##*/} ▸ RELEASES
+$GR/releases
+RELEASE ▸ $GR
+/repos/$GR/releases/$id
+$TMP/notas.md
+/repos/$GR/releases
+${GR##*/} ▸ ACTIONS
+$GR/actions
+/runs/$id
+/repos/$GR/actions/runs/$id/rerun
+/repos/$GR/actions/runs/$id/cancel
+$GR/wiki
+${GR##*/} ▸ WIKI
+WIKI ▸ $REPLY
+$own?tab=packages
+$own/-/packages
+gh_${f#gt_}
+Accept: application/vnd.github.raw+json
+Accept: application/vnd.github.diff
+login
+resources
+/user/repos?sort=pushed&affiliation=owner,collaborator,organization_member
+/search/repositories?q=
+$q | @uri
+.items[] | $GH_REPO
+null
+$TMP/gh.json
+/repos/$1/pulls?state=open&per_page=1
+last
+/repos/$1/git/trees/$REPLY?recursive=1
+sha=$REPLY
+&path=$REPLY
+.[] | [.name, .name, .commit.sha[0:8]] | f
+/repos/$1/pulls?sort=updated&direction=desc&state=$3
+/repos/$1/issues?sort=updated&direction=desc&state=$3
+/repos/$1/actions/runs
+running
+waiting
+/users/$o
+/orgs/$o/packages
+/users/$o/packages
+$REPLY?package_type=container
+container|
+$n | @uri
+$REPLY/container/$n/versions
+.[] | .metadata.container.tags[]?
+/repos/$1/contents/$p?ref=$REPLY
+/repos/$1/readme?ref=$REPLY
+/repos/$1/commits/$2
+/repos/$1/pulls/$2/reviews
+COMMENTED
+/repos/$1/actions/runs/$2
+/repos/$1/actions/runs/$2/jobs?per_page=100
+success
+failure
+skipped
+/repos/$1/actions/jobs/$2/logs
+s/^\xEF\xBB\xBF//; s/^[0-9-]{10}T[0-9:.]+Z //; s/^##\[(group|section|command)\]/## /; s/^##\[error\]/error: /; s/^##\[warning\]/warning: /; /^##\[endgroup\]/d
+Accept: application/octet-stream
+/repos/$GR/releases/assets/
+.assets[$i].id
+/repos/$GR/commits/$REPLY
+refs/heads/$1
+{ref: $n, sha: .sha}
+$TMP/ref.json
+/repos/$GR/git/refs
+/repos/$GR/git/refs/heads/$REPLY
+{merge_method: $d}
+e|GitHub Enterprise
+${XDG_CONFIG_HOME:-$HOME/.config}/hekaton
+$CONF_DIR/config.json
+$CONF_DIR/secrets.json
+https://hub.docker.com
+https://registry-1.docker.io
+$CONF.roto
+hub_user
+registries
+$CONF.new
+Docker Hub
+HEKATON $2 @ $1
+. as $p | $o[0] + {($k): $p}
+$SECRETS.new
+has($k)
+SESSION_PW[$1$US$2]
+$TMP/hub.jwt
+del(.[$k])
+$TMP/body.$BASHPID
+$TMP/head.$BASHPID
+$TMP/curl.$BASHPID
+user = $REPLY
+^www-authenticate:
+service=
+&scope=
+Authorization: Bearer $tok
+?next
+/v2/_catalog?n=200
+.repositories[]?
+/v2/$4/tags/list?n=500
+.tags[]?
+Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json
+/v2/$4/manifests/$5
+^docker-content-digest:
+s/^[^:]*: */digest       /
+unknown
+{identifier: $u, secret: .}
+$TMP/login.json
+@$TMP/login.json
+$HUB_URL/v2/auth/token
+Authorization: Bearer
+/v2/search/repositories/?page_size=100&query=
+$q|@uri
+/v2/namespaces/
+/repositories?page_size=100&page=$i
+/v2/user/orgs/?page_size=100
+.results[]?.orgname // empty
+library/$r
+/v2/repositories/$r/tags?page_size=100&ordering=last_updated&page=$i
+https://index.docker.io/v1/
+gitea+${G_URL[i]}
+$TMP/cfg.XXXX
+@base64 as $a | $o[0] | del(.credsStore) | .credHelpers = ((.credHelpers // {}) | del(.[$k])) | .auths[$k] = {auth: $a}
+$dir/config.json
+titan_$1
+t|GITEA|${gtl:0:18}
+g|GITHUB|${ghl:0:18}
+╱╱ MANAGE EVERYTHING ╱╱
+${SPACES:0:(COLS > ${#d} ? (COLS - ${#d}) / 2 : 0)}$RED2$d
+.lang = $l
+kernel        {{.KernelVersion}}
+l|logs
+e|shell
+LOGS ▸ ${NAME[REPLY]}
+{{.Size}}	{{.CreatedSince}}	{{.CreatedBy}}
+$TMP/mine.new
+$TMP/mine
+DOCKER HUB${WHAT:+ ▸ $WHAT}
+library/$rr
+CHK[$1]
+.hub_user = $u
+.registries[$i].user = $u
+.registries += [{name: $n, url: $l, user: $u}]
+del(.registries[$i])
+proxima$i
+g|GitHub
+del(.gitea[$i])
+CHK[${CK[i]}]
+▟▛ HEKATON ▸ $t
+$RED▟▛ $B${RED}HEKA${CYA}TON$X $RED2▸ $B$TXT$t$X${SPACES:0:n}$DIM$r
+\n %s▟▛ %sHEKA%sTON %s▸ %s%s\n %s%s%s\n\n
+exit 130
+MARK[$k]
+log
+diff
+index
+$CONF_DIR/borradores
