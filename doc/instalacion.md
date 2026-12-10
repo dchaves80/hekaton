@@ -39,7 +39,7 @@ la contraseña después de `--purgar`.
 
 ## Requisitos
 
-- Linux, bash 5 o más nuevo, Docker, `jq` y `curl`. `git` para clonar.
+- Linux, bash 5 o más nuevo, Docker, `jq` 1.6 o más nuevo, `curl` y `flock` (de util-linux). `git` para clonar.
 - Opcionales: `bat` (archivos con colores), `gh` (entrar a GitHub por el navegador) y
   `secret-tool` de libsecret (llavero).
 

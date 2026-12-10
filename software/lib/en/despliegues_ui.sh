@@ -16,7 +16,7 @@ dp_value() { # código valor: REPLY = el valor, o qué significa que esté vací
 }
 # filas para la tabla: manifiesto y, si hay, el de partida para marcar lo cambiado
 dp_rows() {
-  local id c n v m
+  local id c n v m -; set -o pipefail
   mjq -rn --slurpfile a "$1" --slurpfile b "${2:-$1}" 'include "manifiesto"; ([cambios($b[0]; $a[0]) | "\(.[1]):\(.[2])"]) as $x
     | $a[0] | filas | . + [(if "\(.[1]):\(.[2])" | IN($x[]) then "●" else " " end)] | linea' |
     while IFS=$US read -r id c n v m; do dp_value "$c" "$v"; v=$REPLY; dp_name "$c"; printf '%s\n' "$id$US$m $REPLY$US$n$US$v"; done
@@ -279,9 +279,10 @@ dp_launch() { # guarda el borrador como revisión nueva y la despliega
 
 # ── historial ───────────────────────────────────────────────────────────────
 dp_hist() { # carpeta: filas, de la más nueva a la más vieja
-  local r f e c i n st; docker ps -a --no-trunc --format '{{.ID}} {{.State}}' >"$TMP/estados" || return 1
+  local r f e c i n st -; set -o pipefail   # si jq falla, que se vea: antes salía una lista vacía
+  docker ps -a --no-trunc --format '{{.ID}} {{.State}}' >"$TMP/estados" || return 1
   dp_cur "$1"
-  jq -rsL "$DIR/lib" --arg cur "$REPLY" --rawfile ps "$TMP/estados" 'include "manifiesto"; ($ps | split("\n") | map(split(" ") | select(length > 1) | {key: .[0], value: .[1]}) | from_entries) as $s
+  mjq -rs --arg cur "$REPLY" --rawfile ps "$TMP/estados" 'include "manifiesto"; ($ps | split("\n") | map(split(" ") | select(length > 1) | {key: .[0], value: .[1]}) | from_entries) as $s
     | sort_by(-.rev)[] | [.rev, (if "\(.rev)" == $cur then "\(.rev) ◀" else .rev end), (.fecha | strflocaltime("%d/%m/%y %H:%M")), (if "\(.rev)" == $cur then "cur" else .estado end), ($s[.contenedor] // "-"), .manifiesto.Image, (.nota + (if .error != "" then " ✗ " + .error else "" end))] | linea' "$1"/[0-9]*.json |
     while IFS=$US read -r r n f e st i c; do
       case $e in cur) e='◉ in use' ;; ok) e='worked' ;; bad) e='failed' ;; *) e='unfinished' ;; esac
@@ -315,7 +316,7 @@ dp_forget() { # carpeta rev
 }
 screen_history() { # carpeta
   eval "$list_vars"
-  local D=$1 NOMARK=1 a r c b HK; local -a SPEC=('REV|6' 'DATE|14|90' 'RESULT|12' 'CONTAINER|11|80' 'IMAGE|26|110' 'CHANGE|*')
+  local D=$1 NOMARK=1 a r c b HK EMPTY='this history has no revisions'; local -a SPEC=('REV|6' 'DATE|14|90' 'RESULT|12' 'CONTAINER|11|80' 'IMAGE|26|110' 'CHANGE|*')
   ROWC=dp_hcolor; HK=('↑↓|move' 'enter|actions' 'b|back one' 'f|forward one' 'e|change configuration' 'c|what changed' 'v|manifest' 'n|note' 'd|delete' '/|filter' 'q|back')
   while :; do
     tbl_load 'Reading the history…' dp_hist "$D" || return

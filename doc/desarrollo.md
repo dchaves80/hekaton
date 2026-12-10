@@ -16,6 +16,7 @@ hekaton            arranque, opciones y limpieza
     lib/theme.sh       colores y arte ASCII
     lib/tui.sh         motor: teclado, cuadros, listas, menús, formularios, visor
     lib/docker.sh      contenedores e imágenes
+    lib/acerca.sh          versión, carpetas y dependencias
     lib/despliegues.sh     revisiones, despliegue y vuelta atrás
     lib/despliegues_ui.sh  configuración, historial y avance
     lib/manifiesto.jq      contenedor → manifiesto, y comparación entre manifiestos

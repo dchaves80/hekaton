@@ -3,12 +3,18 @@
     hekaton                 abrir (o `hk`, que es lo mismo)
     hekaton --sin-efectos   sin animación de arranque ni glitch
     hekaton --lang en       en inglés, solo por esta vez
+    hekaton --about         versión, carpetas y dependencias, con lo que falta
     hekaton --version
 
 ## Idioma
 
 Español e inglés. `l` en la portada cambia al instante y queda guardado. Sin elección guardada
 usa el idioma del sistema.
+
+## Acerca de
+
+`b` en la portada, o `hekaton --about`, muestra la versión, dónde está instalado, dónde guarda tu
+configuración y qué dependencias están o faltan. Es lo primero que conviene mirar si algo no anda.
 
 ## Teclas
 
