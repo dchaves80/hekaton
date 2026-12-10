@@ -17,8 +17,9 @@ En todas las listas: `↑↓` mover, `RePág/AvPág/Inicio/Fin`, `enter` menú d
 
 | Pantalla     | Teclas |
 |--------------|--------|
-| Contenedores | `s` encender/apagar · `r` reiniciar · `p` pausar · `l` logs en vivo · `e` shell · `i` inspeccionar · `t` procesos · `n` renombrar · `d` borrar · `a` solo activos |
+| Contenedores | `s` encender/apagar · `r` reiniciar · `p` pausar · `l` logs en vivo · `c` configuración · `h` historial · `H` todos los historiales · `e` shell · `i` inspeccionar · `t` procesos · `n` renombrar · `d` borrar · `a` solo activos |
 | Imágenes     | `x` ejecutar · `p` descargar · `u` subir · `t` etiquetar · `i` inspeccionar · `y` capas · `d` borrar · `o` ordenar · `z` limpiar sin nombre · `r` recargar |
+| Configuración e historial | ver [Despliegues](despliegues.md) |
 | Docker Hub   | `b` buscar · `c` cuenta · `enter` versiones |
 | Mis repos    | los de tu cuenta y tus organizaciones, privados primero · `v` solo privados / todos · `o` cambiar dueño · `m` recargar · `enter` versiones |
 | Versiones    | `p` descargar · `x` descargar y ejecutar · `i` ficha · `v` escribir versión |

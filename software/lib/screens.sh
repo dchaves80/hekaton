@@ -143,7 +143,7 @@ screen_containers() {
   while :; do
     if ((SECONDS - last >= 2)); then ct_load; ct_stats; last=$SECONDS; fi
     top CONTENEDORES "◉ $N_ON activos  ○ $((N_ALL - N_ON)) apagados "
-    hints '↑↓|mover' 'enter|acciones' 's|encender/apagar' 'r|reiniciar' 'l|logs' 'e|shell' 'i|inspeccionar' 'd|borrar' \
+    hints '↑↓|mover' 'enter|acciones' 's|encender/apagar' 'r|reiniciar' 'l|logs' 'e|shell' 'c|configuración' 'h|historial' 'H|historiales' 'i|inspeccionar' 'd|borrar' \
       'espacio|marcar' 'a|'"$( ((ONLY_ON)) && echo 'ver todos' || echo 'solo activos')" '/|filtrar' 'q|volver'
     w=$((COLS - 5)) sw=23; ((w < 70)) && sw=13; nw=$((w - sw - 23)); ((w >= 100)) && nw=$(((w - 48) / 2))
     fit NOMBRE "$nw"; a="    $REPLY "; ((w >= 100)) && { fit IMAGEN $((w - nw - 48)); a+="$REPLY "; }
@@ -152,10 +152,10 @@ screen_containers() {
     bottom; read_key 1; list_key && continue
     a=$KEY
     if [[ $a == ENTER ]] && list_cur; then
-      popup "${NAME[REPLY]}" "s|$([[ ${STATE[REPLY]} == running ]] && echo Apagar || echo Encender)" 'r|Reiniciar' 'p|Pausar / reanudar' 'l|Ver logs en vivo' \
+      popup "${NAME[REPLY]}" "s|$([[ ${STATE[REPLY]} == running ]] && echo Apagar || echo Encender)" 'r|Reiniciar' 'p|Pausar / reanudar' 'c|Configuración: puertos, variables, volúmenes, red…' 'h|Historial de despliegues: atrás y adelante' 'l|Ver logs en vivo' \
         'e|Abrir una shell adentro' 'i|Inspeccionar' 't|Procesos' 'n|Cambiar nombre' 'd|Borrar' && a=$REPLY || continue
     fi
-    list_cur || [[ $a == [qa] || $a == ESC || $a == LEFT ]] || continue
+    list_cur || [[ $a == [qaH] || $a == ESC || $a == LEFT ]] || continue
     case $a in
       s) ct_toggle ;; r) ct_one restart 'Reiniciando' 'reiniciado' ;;
       p) [[ ${STATE[REPLY]} == paused ]] && ct_one unpause 'Reanudando' 'reanudado' || ct_one pause 'Pausando' 'en pausa' ;;
@@ -163,6 +163,7 @@ screen_containers() {
       i) pager "INSPECCIÓN ▸ ${NAME[REPLY]}" 0 ct_inspect "${ID[REPLY]}" ;;
       t) pager "PROCESOS ▸ ${NAME[REPLY]}" 1 docker top "${ID[REPLY]}" ;;
       e) ct_shell ;; n) ct_rename ;; d|DEL) ct_rm ;;
+      c) ct_config "${ID[REPLY]}"; last=-99 ;; h) ct_history "${ID[REPLY]}"; last=-99 ;; H) screen_histories; last=-99 ;;
       a) ((ONLY_ON ^= 1)); last=-99 ;;
       q|ESC|LEFT) break ;;
     esac
@@ -185,11 +186,11 @@ screen_images() {
     bottom; read_key 1; list_key && continue
     a=$KEY; list_cur && img=${ID[REPLY]}
     if [[ $a == ENTER ]] && list_cur; then
-      popup "${img:0:50}" 'x|Ejecutar un contenedor' 'u|Subir a un registry' 't|Agregar etiqueta' 'i|Inspeccionar' 'y|Historial de capas' 'd|Borrar' && a=$REPLY || continue
+      popup "${img:0:50}" 'x|Ejecutar un contenedor' 'm|Contenedor nuevo con configuración completa' 'u|Subir a un registry' 't|Agregar etiqueta' 'i|Inspeccionar' 'y|Historial de capas' 'd|Borrar' && a=$REPLY || continue
     fi
     list_cur || [[ $a == [qpr] || $a == ESC || $a == LEFT ]] || continue
     case $a in
-      x) img_run "$img" ;;
+      x) img_run "$img" ;; m) img_deploy "$img" ;;
       p) ask 'DESCARGAR' imagen '' 'nginx:alpine · ghcr.io/usuario/app:1.0 · mi.registry:5000/app' && img_pull "$REPLY" && img_load ;;
       u) img_push; img_load ;;
       t) img_tag ;; d|DEL) img_rm ;; z) img_prune ;; r) img_load && toast ok 'Actualizado' ;;

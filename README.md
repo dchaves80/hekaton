@@ -25,6 +25,7 @@ curl -sfL https://raw.githubusercontent.com/dchaves80/hekaton/main/instalador/de
 |-----------|-----------|
 | [Instalación](doc/instalacion.md) | qué hace el instalador, opciones, requisitos y desinstalación |
 | [Uso](doc/uso.md) | opciones, idioma y teclas de cada pantalla |
+| [Despliegues](doc/despliegues.md) | puertos, variables, volúmenes y redes; historial, volver atrás y adelante |
 | [Cuentas y contraseñas](doc/cuentas.md) | dónde se guarda cada cosa |
 | [Gitea](doc/gitea.md) | repos, archivos, issues, PRs, ramas y releases |
 | [GitHub](doc/github.md) | cómo conectarse y qué cambia respecto de Gitea |

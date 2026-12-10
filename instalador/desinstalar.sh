@@ -3,7 +3,7 @@
 #
 #   curl -sfL https://raw.githubusercontent.com/dchaves80/hekaton/main/instalador/desinstalar.sh | sh -
 #
-# Para borrar también cuentas, claves guardadas y borradores de tu usuario:
+# Para borrar también cuentas, claves, borradores e historiales de despliegues de tu usuario:
 #   curl -sfL .../desinstalar.sh | sh -s - --purgar
 set -eu
 
@@ -39,7 +39,7 @@ main() {
   quitar "$HOME/.local/share/hekaton" "$HOME/.local/bin" ''
   [ "$HECHO" ] || info 'no encontré ninguna instalación'
   if [ "$PURGAR" ]; then purgar
-  elif [ -d "$CONF" ]; then info "tus cuentas y tu configuración siguen en $CONF (--purgar las borra)"; fi
+  elif [ -d "$CONF" ]; then info "tus cuentas, tu configuración y tus historiales siguen en $CONF (--purgar las borra)"; fi
 }
 
 main "$@"

@@ -1,6 +1,7 @@
 # Límites
 
 - Por ahora funciona solo en Linux.
+- Los despliegues solo andan con el Docker de esta máquina, no con contextos remotos.
 - ghcr.io y otros registrys públicos no dejan listar el catálogo: se entra con `g`.
 - Docker Hub lista las 300 versiones más nuevas; las demás se piden con `v`.
 - Un registry sin https que no sea localhost hay que declararlo en `insecure-registries`

@@ -327,3 +327,115 @@ log
 diff
 index
 $CONF_DIR/borradores
+$DIR/lib
+{{.Endpoints.docker.Host}}
+$W/api.XXXX
+http://docker$1
+{{.ID}}
+$CONF_DIR/despliegues/${id//[^A-Za-z0-9-]/_}
+%s/%04d.json
+$REPLY.new
+$1/actual
+$1/actual.new
+[0-9]*.json
+$f.new
+$W/c.json
+.[0].Image
+$W/i.json
+[null]
+manifiesto
+$TMP/dp.XXXX
+{{.Id}}$US{{.Name}}
+$W/now.json
+com.docker.swarm.service.name
+\"contenedor\":\"$id\"
+$b[0].sin_imagen or ($a[0].manifiesto | del(.Image)) == ($b[0].manifiesto | del(.Image))
+.manifiesto.Image = $a[0].manifiesto.Image
+$W/n2.json
+$W/err
+$W/out
+{{.Id}}
+$W/body.json
+/containers/create?name=$3
+$W/new.json
+already in use by
+{Container: $c, EndpointConfig: .value}
+$W/net.json
+.key | @uri
+/networks/$x/connect
+{{range .RepoDigests}}{{.}} {{end}}
+NONE
+{{.State.StartedAt}}
+{{.State.Status}}$US{{.State.ExitCode}}$US{{.State.StartedAt}}$US{{if .State.Health}}{{.State.Health.Status}}{{end}}
+$D/.tmp.XXXX
+$D/.lock
+new
+bad
+{{.State.Status}}
+\"contenedor\":\"$old\"
+{{.State.ExitCode}}
+$W/why
+{{.Name}}
+ok
+.manifiesto = ($m[0].manifiesto | .Image = $i)
+$D/fallo.log
+cpu
+.HostConfig.AutoRemove
+container:$4
+com.docker.compose.project
+$TMP/pasos
+$1/fallo.log
+$TMP/dperr
+include \"manifiesto\"; $f | arreglar
+$MAN.new
+tcp,udp,sctp
+del(.HostConfig.PortBindings[$k][$i])
+.HostConfig.PortBindings[$k] += [{HostIp: $ip, HostPort: $hp}]
+env
+.Labels[$k]
+del(.Labels[$k]) | .Labels[$n] = $v
+.HostConfig.Binds[$i]
+ro|rw|
+.HostConfig.Mounts[$i].Target
+.HostConfig.Mounts[$i].ReadOnly
+ro
+${rest:+$rest}${ro:+${rest:+,}ro}
+.HostConfig.Binds[$i] = $x
+.HostConfig.Binds += [$x]
+.HostConfig.NetworkMode = $n
+host
+none
+container:
+.Image = $v
+del(.HostConfig.MemorySwap, .HostConfig.Memory) | if $n > 0 then .HostConfig.Memory = $n else . end
+CPU
+del(.HostConfig.NanoCpus) | if $n > 0 then .HostConfig.NanoCpus = ($n * 1e9 | floor) else . end
+.HostConfig.Privileged = (.HostConfig.Privileged | not)
+.HostConfig.AutoRemove = (.HostConfig.AutoRemove | not) | if .HostConfig.AutoRemove then del(.HostConfig.RestartPolicy) else . end
+del(.Labels[$k])
+del(.HostConfig.Binds[$i])
+del(.HostConfig.Mounts[$i])
+del(.NetworkingConfig.EndpointsConfig[$k])
+del(.Cmd)
+del(.Entrypoint)
+del(.User)
+del(.WorkingDir)
+del(.Hostname)
+del(.HostConfig.Memory, .HostConfig.MemorySwap)
+del(.HostConfig.NanoCpus)
+del(.HostConfig.RestartPolicy)
+$TMP/manifiesto.json
+object
+$TMP/borrador.json
+$TMP/partida.json
+$TMP/actual.json
+bridge
+$TMP/vacio.json
+$TMP/rev.json
+{{.ID}} {{.State}}
+$TMP/estados
+cur
+$TMP/a.json
+$TMP/b.json
+.nota = $n
+map(.rev) | max

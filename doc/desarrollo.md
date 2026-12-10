@@ -16,6 +16,9 @@ hekaton            arranque, opciones y limpieza
     lib/theme.sh       colores y arte ASCII
     lib/tui.sh         motor: teclado, cuadros, listas, menús, formularios, visor
     lib/docker.sh      contenedores e imágenes
+    lib/despliegues.sh     revisiones, despliegue y vuelta atrás
+    lib/despliegues_ui.sh  configuración, historial y avance
+    lib/manifiesto.jq      contenedor → manifiesto, y comparación entre manifiestos
     lib/registry.sh    credenciales, Docker Hub y API de registrys
     lib/titan.sh       el gigante de la portada; lo genera arte/titan.py (pillow y numpy)
     lib/en/            los mismos módulos en inglés, generados desde idiomas/en.txt

@@ -29,7 +29,8 @@ Van como variables antes de `sh`, por ejemplo `curl ... | HEKATON_USUARIO=1 sh -
 
 Sin internet, `hekaton-uninstall.sh` hace lo mismo. Deja tus cuentas y tu configuración.
 
-Para borrar también las cuentas, las claves del llavero y los borradores de tu usuario:
+Para borrar también las cuentas, las claves del llavero, los borradores y los historiales de
+despliegues de tu usuario:
 
     curl -sfL https://raw.githubusercontent.com/dchaves80/hekaton/main/instalador/desinstalar.sh | sh -s - --purgar
 

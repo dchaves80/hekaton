@@ -2,7 +2,7 @@
 # HEKATON - contenedores, registrys y repositorios en la terminal, estilo NODLAN
 set -u
 shopt -s extglob   # antes de leer los módulos: usan patrones extendidos
-VERSION=2.0.0
+VERSION=2.1.0
 if ((BASH_VERSINFO[0] < 5)); then echo 'hekaton: bash 5+' >&2; exit 1; fi
 
 CONF_LANG() { jq -r '.lang // ""' "${XDG_CONFIG_HOME:-$HOME/.config}/hekaton/config.json" 2>/dev/null; }
@@ -77,7 +77,7 @@ trap 'RESIZED=1' WINCH
 # Cambiar de idioma es volver a leer los módulos: la sesión sigue abierta.
 INICIO=1
 while :; do
-  for m in theme titan tui registry docker gitea github screens gitea_ui; do
+  for m in theme titan tui registry docker gitea github despliegues screens gitea_ui despliegues_ui; do
     f="$DIR/lib/$m.sh"; [[ $IDIOMA == en && -f $DIR/lib/en/$m.sh ]] && f="$DIR/lib/en/$m.sh"
     . "$f" || exit 1
   done
