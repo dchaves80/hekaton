@@ -2,13 +2,14 @@
 # HEKATON - contenedores, registrys y repositorios en la terminal, estilo NODLAN
 set -u
 shopt -s extglob   # antes de leer los módulos: usan patrones extendidos
-VERSION=2.2.0
+VERSION=2.3.0
 if ((BASH_VERSINFO[0] < 5)); then echo 'hekaton: bash 5+' >&2; exit 1; fi
 
 CONF_LANG() { jq -r '.lang // ""' "${XDG_CONFIG_HOME:-$HOME/.config}/hekaton/config.json" 2>/dev/null; }
-FX=1 IDIOMA='' AYUDA=0 ACERCA=0
+FX=1 IDIOMA='' AYUDA=0 ACERCA=0 INSEGURO=0
 while (($#)); do case $1 in
   --sin-efectos|--no-fx) FX=0 ;;
+  --inseguro|--insecure) INSEGURO=1 ;;
   --lang|--idioma) IDIOMA=${2-}; shift; [[ $IDIOMA == @(es|en) ]] || { echo '--lang es | en' >&2; exit 2; } ;;
   -v|--version) echo "hekaton $VERSION"; exit ;;
   -h|--help|--ayuda) AYUDA=1 ;;
@@ -28,6 +29,7 @@ if ((AYUDA)); then
   hekaton                abre la interfaz
   hekaton --lang en      en inglés, solo por esta vez (es | en)
   hekaton --sin-efectos  sin animación de arranque ni glitch
+  hekaton --inseguro     sin verificar certificados, solo por esta vez
   hekaton --about        versión, carpetas y dependencias
   hekaton --version
 
@@ -37,6 +39,7 @@ Variables: HEKATON_NO_KEYRING=1 ignora el llavero del sistema." "HEKATON $VERSIO
   hekaton                open the interface
   hekaton --lang es      in Spanish, just this once (es | en)
   hekaton --no-fx        no boot animation or glitch
+  hekaton --insecure     skip certificate checks, just this once
   hekaton --about        version, folders and dependencies
   hekaton --version
 
@@ -87,7 +90,7 @@ trap 'RESIZED=1' WINCH
 # Cambiar de idioma es volver a leer los módulos: la sesión sigue abierta.
 INICIO=1
 while :; do
-  for m in theme titan tui registry docker gitea github despliegues screens gitea_ui despliegues_ui acerca; do
+  for m in theme titan tui certs registry docker gitea github despliegues screens gitea_ui despliegues_ui acerca; do
     modulo $m; . "$REPLY" || exit 1
   done
   IDLE=$(di 'enlazando con docker…' 'linking with docker…') DOCKER_V='' OTRO_IDIOMA=0

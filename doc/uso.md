@@ -2,6 +2,7 @@
 
     hekaton                 abrir (o `hk`, que es lo mismo)
     hekaton --sin-efectos   sin animación de arranque ni glitch
+    hekaton --inseguro      sin verificar certificados, solo por esta vez
     hekaton --lang en       en inglés, solo por esta vez
     hekaton --about         versión, carpetas y dependencias, con lo que falta
     hekaton --version
@@ -10,6 +11,10 @@
 
 Español e inglés. `l` en la portada cambia al instante y queda guardado. Sin elección guardada
 usa el idioma del sistema.
+
+## Servidores inseguros
+
+`v` en la portada muestra y cambia en qué servidores no se verifica el certificado (ver [Cuentas](cuentas.md)).
 
 ## Acerca de
 
@@ -30,7 +35,7 @@ En todas las listas: `↑↓` mover, `RePág/AvPág/Inicio/Fin`, `enter` menú d
 | Mis repos    | los de tu cuenta y tus organizaciones, privados primero · `v` solo privados / todos · `o` cambiar dueño · `m` recargar · `enter` versiones |
 | Versiones    | `p` descargar · `x` descargar y ejecutar · `i` ficha · `v` escribir versión |
 | Credenciales | `enter` configurar · `t` probar · `d` olvidar clave · `a` agregar registry, GitHub o Gitea · `x` quitar de la lista |
-| Registrys    | `a` agregar · `c` cuenta · `d` quitar · `enter` explorar (`g` abre un repositorio por nombre) |
+| Registrys    | `a` agregar · `c` cuenta · `t` certificado · `d` quitar · `enter` explorar (`g` abre un repositorio por nombre) |
 
 Apagar, reiniciar, borrar, subir, publicar y toda acción sobre varios a la vez piden
 confirmación, parada en NO.

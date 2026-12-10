@@ -134,7 +134,7 @@ bottom() {
   if ((${FILTERING:-0})); then put " $YEL/ $TXT${FILTER}$YEL█ $DIM enter acepta · esc limpia"
   elif [[ $TOAST ]] && ((SECONDS < TOAST_T)); then s=${TOAST//$'\n'/ }; put " $TOAST_C$TXT${s:0:COLS-5}"
   elif [[ ${FILTER:-} ]]; then pl ${#V[@]} coincidencia coincidencias; put " $YEL/ $TXT$FILTER $DIM($REPLY, esc limpia)"
-  else put " $RED3▪ $DIM${IDLE:-}"; fi
+  else put " $RED3▪ $( ((${TLS_OFF:-0})) && echo "$YEL⚠ sin verificar certificados · ")$DIM${IDLE:-}"; fi
   for h in "${HINTS[@]}"; do put "$h"; done
   flush
 }
@@ -144,7 +144,16 @@ bottom() {
 # Con SPIN_CANCEL=1, ESC abandona la espera (rc 130). Lo que se teclea mientras
 # tanto se descarta, para que no dispare atajos al terminar; con SPIN_KEEP=1
 # queda en espera y se procesa completo después.
+# Si una consulta falla por el certificado del servidor, pregunta y reintenta (ver certs.sh).
 spin() {
+  local rc n=0
+  while :; do
+    rm -f "$TMP/tls"; _spin "$@"; rc=$?
+    ((rc && rc != 130 && n++ < 3)) && [[ -s $TMP/tls ]] || return $rc
+    cert_ask "$(<"$TMP/tls")" || return 1
+  done
+}
+_spin() {
   local msg=$1 pid rc i=0 k; shift
   "$@" >"$TMP/out" 2>"$TMP/err" </dev/null &
   pid=$!
@@ -209,26 +218,27 @@ ov_resize() { ((RESIZED)) && { tui_size; return 0; }; return 1; }
 
 # Al cerrar una ventana se repone el cuadro que había debajo.
 over()    { local rc r; "$@"; rc=$?; r=$REPLY; PREV=(); flush; REPLY=$r; return $rc; }
-popup()   { over _popup "$@"; }
+popup()   { local -a PT=(); over _popup "$@"; }
+popup_txt() { local -a PT=("${POPUP_TXT[@]}"); over _popup "$@"; }   # con las líneas de POPUP_TXT arriba
 confirm() { over _confirm "$@"; }
 form()    { over _form "$@"; }
 
 # popup TITULO "tecla|etiqueta"...: REPLY = tecla elegida; rc 1 si se cancela
 _popup() {
-  local title=$1 cur=0 i n w=0 o k t top=0 vis OV=''; shift
+  local title=$1 cur=0 i n w=0 o k t top=0 vis np OV=''; shift
   local -a O=("$@"); n=${#O[@]}
   for o in "${O[@]}"; do t=${o#*|}; ((${#t} > w)) && w=${#t}; done
-  w=$((w + 12)); ((w < ${#title} + 14)) && w=$((${#title} + 14)); ((w < 34)) && w=34
+  w=$((w + 12)); for o in "${PT[@]}"; do ((${#o} + 6 > w)) && w=$((${#o} + 6)); done; ((w < ${#title} + 14)) && w=$((${#title} + 14)); ((w < 34)) && w=34
   while :; do
     ov_resize
-    vis=$((n < ROWS - 4 ? n : ROWS - 4))
+    np=${#PT[@]}; ((np > ROWS - 6)) && np=$((ROWS - 6)); vis=$((n < ROWS - 4 - np ? n : ROWS - 4 - np))
     ((cur < top)) && top=$cur; ((cur >= top + vis)) && top=$((cur - vis + 1))
-    box "$w" $((vis + 4)) "$title"
+    box "$w" $((vis + np + 4)) "$title"; for ((i = 0; i < np; i++)); do fit "${PT[i]}" $((BW - 4)); ov $((i + 2)) "$TXT$REPLY"; done
     for ((i = 0; i < vis; i++)); do
       o=${O[top + i]} k=${o%%|*} t=${o#*|}
       fit "$t" $((BW - 9))
-      if ((top + i == cur)); then ov $((i + 2)) "$BGSEL$CYA▌$B$k$X$BGSEL$CYA  $REPLY "
-      else ov $((i + 2)) " $RED$k  $TXT$REPLY "; fi
+      if ((top + i == cur)); then ov $((i + np + 2)) "$BGSEL$CYA▌$B$k$X$BGSEL$CYA  $REPLY "
+      else ov $((i + np + 2)) " $RED$k  $TXT$REPLY "; fi
     done
     ov_flush; read_key 1
     case $KEY in

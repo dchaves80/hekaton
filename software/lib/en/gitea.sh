@@ -43,9 +43,8 @@ gt_http() { # método ruta [archivo json]
   if [[ ${3:-} ]]; then cq "@$3"; cfg+="data-binary = $REPLY"$'\n''header = "Content-Type: application/json"'$'\n'; fi
   [[ $1 == GET ]] && red=(-L --max-redirs 3)
   [[ $G_BASE == https://* ]] && red+=(--proto-redir '=https')
-  HTTP=$(curl -sS --connect-timeout 8 --max-time "$G_MAX" --proto '=http,https' "${red[@]}" \
-    -K - -D "$HEAD" -o "$BODY" -w '%{http_code}' <<<"$cfg" 2>"$CERR") && { [[ -e $BODY ]] || : >"$BODY"; return 0; }
-  sed 's/^curl: ([0-9]*) //' "$CERR" >&2; return 1
+  tls_curl "$G_API$2" "$cfg" --connect-timeout 8 --max-time "$G_MAX" --proto '=http,https' "${red[@]}" -D "$HEAD" -o "$BODY" || return 1
+  [[ -e $BODY ]] || : >"$BODY"
 }
 gt_fail() {
   local m t; m=$(jq -r '[.message // empty, (.errors[]? | if type == "string" then . else .message // "\(.field // "") \(.code // "")" end)] | join(" · ")' "$BODY" 2>/dev/null | head -c 300 | tr '\n' ' ')
@@ -190,7 +189,7 @@ gt_v_wiki() { gt_get "/repos/$1/wiki/page/$2" && jq -r '.content_base64 | @base6
 gt_dl_file() { uri "$3"; local p=$REPLY; uri "$2"; gt_get "/repos/$1/media/$p?ref=${REPLY//\//%2F}" && cp "$BODY" "$4"; }
 gt_dl_web() { # ruta-web destino: adjuntos de releases, siempre del servidor configurado
   local cfg; cq "$G_BASE$1"; cfg="url = $REPLY"$'\n'; [[ $G_TOK ]] && { cq "Authorization: token $G_TOK"; cfg+="header = $REPLY"$'\n'; }
-  curl -fsS -L --max-redirs 3 --proto '=http,https' --connect-timeout 8 --max-time 1800 -K - -o "$2.parcial" <<<"$cfg" && mv "$2.parcial" "$2" || { rm -f "$2.parcial"; return 1; }
+  job_files; tls_curl "$G_BASE$1" "$cfg" -f -L --max-redirs 3 --proto '=http,https' --connect-timeout 8 --max-time 1800 -o "$2.parcial" && mv "$2.parcial" "$2" || { rm -f "$2.parcial"; return 1; }
 }
 
 gt_dl_asset() { # índice destino, sobre $TMP/resp.json
@@ -216,8 +215,9 @@ gt_op() { # mensaje operación args...: con espera animada y aviso si falla
 # El token viaja por variable de entorno y solo se le entrega a G_BASE: si el repo
 # apunta a otro servidor (submódulos, redirecciones), ese no lo recibe.
 gt_git() {
+  local -a GIT_TLS; tls_git "$G_BASE"
   # shellcheck disable=SC2016
-  HEK_U=$G_USER HEK_T=$G_TOK GIT_TERMINAL_PROMPT=0 git -c credential.helper= ${G_TOK:+-c "credential.$G_BASE.helper=!f() { test \"\$1\" = get && echo \"username=\$HEK_U\" && echo \"password=\$HEK_T\"; }; f"} "$@"
+  HEK_U=$G_USER HEK_T=$G_TOK GIT_TERMINAL_PROMPT=0 git "${GIT_TLS[@]}" -c credential.helper= ${G_TOK:+-c "credential.$G_BASE.helper=!f() { test \"\$1\" = get && echo \"username=\$HEK_U\" && echo \"password=\$HEK_T\"; }; f"} "$@"
 }
 # Deja el clon listo para usar git por fuera: lee el token del llavero cada vez.
 gt_git_setup() { # carpeta

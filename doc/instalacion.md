@@ -40,7 +40,8 @@ la contraseña después de `--purgar`.
 ## Requisitos
 
 - Linux, bash 5 o más nuevo, Docker, `jq` 1.6 o más nuevo, `curl` y `flock` (de util-linux). `git` para clonar.
-- Opcionales: `bat` (archivos con colores), `gh` (entrar a GitHub por el navegador) y
+- Opcionales: `bat` (archivos con colores), `gh` (entrar a GitHub por el navegador),
+  `openssl` (ver certificados no reconocidos) y
   `secret-tool` de libsecret (llavero).
 
 [← Índice](../README.md)

@@ -234,6 +234,7 @@ img_tag() {
 }
 img_pull() { # referencia
   valid_ref "$1" || { toast err "Invalid image name: $1"; return 1; }
+  local -a R_NAME R_URL R_USER; reg_load; ref_host "$1"; [[ $REPLY ]] && { docker_trust "https://$REPLY" || return 1; }
   if outside "PULL ▸ $1" docker_as "$1" pull "$1"; then toast ok "Pulled: $1"; else toast err "Could not pull $1"; return 1; fi
 }
 img_push() {
@@ -251,5 +252,6 @@ img_push() {
   ref=$REPLY; valid_ref "$ref" || { toast err 'Invalid name'; return; }
   confirm 'PUSH IMAGE' "${ID[i]}" "  ▸ $ref" '' 'If the repository is public, anyone can see it.' || return
   [[ $ref == "${ID[i]}" ]] || spin 'Tagging…' docker tag "${IID[i]}" "$ref" || { err_text; toast err "$REPLY"; return; }
+  reg_load; ref_host "$ref"; [[ $REPLY ]] && { docker_trust "https://$REPLY" || return; }
   if outside "PUSH ▸ $ref" docker_as "$ref" push "$ref"; then toast ok "Pushed: $ref"; else toast err 'Could not push (check the account in REGISTRIES)'; fi
 }

@@ -29,6 +29,7 @@ reg_load() {
   local n u w
   while IFS=$US read -r n u w; do R_NAME+=("$n"); R_URL+=("$u"); R_USER+=("$w"); done \
     < <(jq -r '.registries[] | [.name, .url, .user // ""] | join("\u001f")' "$CONF")
+  pins_load
 }
 
 # ── contraseñas: llavero > archivo 0600 > solo esta sesión ─────────────────
@@ -99,9 +100,7 @@ http() {
   cq "$url"; cfg="url = $REPLY"$'\n'
   [[ $u ]] && { cq "$u:$p"; cfg+="user = $REPLY"$'\n'; }
   for h; do cq "$h"; cfg+="header = $REPLY"$'\n'; done
-  HTTP=$(curl -sS --connect-timeout 8 --max-time 30 --proto '=http,https' -L --max-redirs 3 \
-    -K - -D "$HEAD" -o "$BODY" -w '%{http_code}' <<<"$cfg" 2>"$CERR") && return 0
-  sed 's/^curl: ([0-9]*) //' "$CERR" >&2; return 1
+  tls_curl "$url" "$cfg" --connect-timeout 8 --max-time 30 --proto '=http,https' -L --max-redirs 3 -D "$HEAD" -o "$BODY"
 }
 http_fail() {
   case $HTTP in
@@ -177,10 +176,8 @@ hub_login() { # usuario contraseña: deja el token en $TMP/hub.jwt
   job_files
   local cfg
   printf '%s' "$2" | jq -Rsc --arg u "$1" '{identifier: $u, secret: .}' >"$TMP/login.json"
-  HTTP=$(curl -sS --connect-timeout 8 --max-time 30 -H 'Content-Type: application/json' \
-    --data-binary "@$TMP/login.json" -o "$BODY" -w '%{http_code}' "$HUB_URL/v2/auth/token" 2>"$CERR")
-  local rc=$?; rm -f "$TMP/login.json"
-  ((rc)) && { sed 's/^curl: ([0-9]*) //' "$CERR" >&2; return 1; }
+  tls_curl "$HUB_URL" '' --connect-timeout 8 --max-time 30 -H 'Content-Type: application/json' --data-binary "@$TMP/login.json" -o "$BODY" "$HUB_URL/v2/auth/token"
+  local rc=$?; rm -f "$TMP/login.json"; ((rc)) && return 1
   [[ $HTTP == 200 ]] || { [[ $HTTP == 400 ]] && HTTP=401; http_fail; return 1; }
   jq -er .access_token "$BODY" >"$TMP/hub.jwt" 2>/dev/null || { rm -f "$TMP/hub.jwt"; echo 'Docker Hub did not return a token' >&2; return 1; }
 }

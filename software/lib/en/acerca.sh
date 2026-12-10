@@ -39,6 +39,7 @@ acerca() {
   ac_line git 'cloning and syncing repositories'
   ac_line gh 'signing in to GitHub through the browser'
   ac_line "$b" 'viewing files with colors'
+  ac_line openssl 'showing unrecognized certificates'
   ac_line secret-tool 'keeping passwords in the system keyring'
   e=$(docker version --format '{{.Server.Version}}' 2>/dev/null); echo
   echo '## Docker engine'; echo

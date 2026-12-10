@@ -77,7 +77,7 @@ screen_home() {
     for l in "${PROXIMAS[@]}"; do IFS='|' read -r k a b <<<"$l"; M+=("$k|$a|coming soon"); done
     M+=('q|DISCONNECT|'); nm=${#M[@]}
     [[ ! $ver ]] && M[0]='c|CONTAINERS|···' M[1]='i|IMAGES|···'
-    tui_size; L=(); hints '↑↓|move' 'enter|open' 'letter|shortcut' 'l|Español' 'q|quit'
+    tui_size; L=(); hints '↑↓|move' 'enter|open' 'letter|shortcut' 'l|Español' 'v|certificates' 'q|quit'
     g=0; ((FX && RANDOM % 14 == 0)) && g=1; logo $g
     pad=$(((COLS - LG_W) / 2)); ((pad < 0)) && pad=0
     # airy: un renglón libre entre opciones. El titán va al costado o debajo, según entre.
@@ -117,7 +117,7 @@ screen_home() {
     for i in "${!M[@]}"; do [[ ${M[i]%%|*} == "$KEY" ]] && cur=$i; done
     case $KEY in
       c) screen_containers ;; i) screen_images ;; h) screen_hub ;; m) screen_hub mios ;; r) screen_registries ;;
-      t) screen_forge gitea ;; g) screen_forge github ;; a) screen_creds ;; l) conf_edit '.lang = $l' --arg l "$([[ $IDIOMA == es ]] && echo en || echo es)"; OTRO_IDIOMA=1; return ;; s) pager 'SYSTEM · measuring the disk may take a while' 0 sys_info ;; b) PMODE=text pager 'ABOUT' 0 acerca ;; q) return ;;
+      v) screen_certs ;; t) screen_forge gitea ;; g) screen_forge github ;; a) screen_creds ;; l) conf_edit '.lang = $l' --arg l "$([[ $IDIOMA == es ]] && echo en || echo es)"; OTRO_IDIOMA=1; return ;; s) pager 'SYSTEM · measuring the disk may take a while' 0 sys_info ;; b) PMODE=text pager 'ABOUT' 0 acerca ;; q) return ;;
       ?) for i in "${!PROXIMAS[@]}"; do [[ ${PROXIMAS[i]%%|*} == "$KEY" ]] && locked "$i"; done ;;
     esac
     [[ $KEY == TICK || $KEY == NONE ]] || last=-99 fresh=1
@@ -349,7 +349,7 @@ reg_add() {
   local -a F_HINT=('whatever you want to call it' 'registry.mydomain.com · ghcr.io · localhost:5000' 'optional · empty signs in as anonymous' 'optional · password or access token')
   while form 'NEW REGISTRY' 'CONNECT'; do
     n=${F_VAL[0]} url=${F_VAL[1]// /} u=${F_VAL[2]// /} p=${F_VAL[3]}
-    [[ $url == http?(s)://* ]] || { [[ $url =~ ^(localhost|127\.) ]] && url="http://$url" || url="https://$url"; }
+    url_guess "$url"; url=$REPLY
     url=${url%/}; url=${url%/v2}
     [[ $url =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || { confirm 'INVALID ADDRESS' 'Just the server and, if needed, the port:' 'registry.mydomain.com:5000' '' 'Fix it?' && continue; return; }
     [[ $n ]] || { host_of "$url"; n=$REPLY; }
@@ -359,7 +359,7 @@ reg_add() {
     if ! reg_check "$url" "$u" "$p"; then err_text; confirm 'NO CONNECTION' "${REPLY:0:COLS-12}" '' 'Save it anyway?' || continue; fi
     conf_edit '.registries += [{name: $n, url: $l, user: $u}]' --arg n "$n" --arg l "$url" --arg u "$u"
     if [[ $u ]]; then cred_set "$url" "$u" "$p"; toast ok "$n added · password in: $REPLY"; else toast ok "$n added"; fi
-    return
+    docker_trust "$url"; return
   done
 }
 screen_registries() {
@@ -368,7 +368,7 @@ screen_registries() {
   while :; do
     reg_load; ID=("${R_URL[@]}") SRCH=(); for i in "${!R_NAME[@]}"; do SRCH+=("${R_NAME[i]} ${R_URL[i]}"); done; list_id; list_sync "$REPLY"
     pl $((${#ID[@]} - 1)) remote remote; top REGISTRIES "$REPLY "
-    hints '↑↓|move' 'enter|browse' 'a|add' 'c|account' 'd|remove' '/|filter' 'q|back'
+    hints '↑↓|move' 'enter|browse' 'a|add' 'c|account' 't|certificate' 'd|remove' '/|filter' 'q|back'
     fit NAME 24; a=$REPLY; fit ADDRESS $((COLS - 59)); put "   $RED2$a $REPLY ACCOUNT"
     body_rows; list_draw "$REPLY" reg_row; bottom; read_key 1; list_key && continue
     a=$KEY; [[ $a == q || $a == ESC || $a == LEFT ]] && return
@@ -376,10 +376,10 @@ screen_registries() {
     list_cur || continue; i=$REPLY
     case $a in
       ENTER|RIGHT) ((i)) && screen_catalog "$i" || screen_hub "${R_USER[0]:+mios}" ;;
-      c) reg_account "$i" ;;
+      c) reg_account "$i" ;; t) reg_cert "${R_URL[i]}" ;;
       d|DEL) if ((i == 0)); then toast info 'Docker Hub is built in; press c to remove the account'; continue; fi
         confirm 'REMOVE REGISTRY' "${R_NAME[i]} · ${R_URL[i]}" '' 'It is removed from this list along with its saved password.' 'Nothing changes on the server.' || continue
-        cred_del "${R_URL[i]}" "${R_USER[i]}"; conf_edit 'del(.registries[$i])' --argjson i $((i - 1)); toast ok "${R_NAME[i]} removed" ;;
+        cred_del "${R_URL[i]}" "${R_USER[i]}"; conf_edit 'del(.registries[$i])' --argjson i $((i - 1)); pin_prune "${R_URL[i]}"; toast ok "${R_NAME[i]} removed" ;;
     esac
   done
 }
@@ -458,7 +458,7 @@ screen_creds() {
       x) [[ ${CT[i]} == reg && $n == 0 ]] && { toast info 'Docker Hub is built in; press d to forget the key'; continue; }
         confirm 'REMOVE FROM LIST' "${CN[i]}" '' 'It also deletes its key from this computer.' 'Nothing changes on the server.' || continue
         cred_forget
-        if [[ ${CT[i]} == reg ]]; then conf_edit 'del(.registries[$i])' --argjson i $((n - 1)); else conf_edit 'del(.gitea[$i])' --argjson i "$n"; fi
+        if [[ ${CT[i]} == reg ]]; then conf_edit 'del(.registries[$i])' --argjson i $((n - 1)); pin_prune "${CK[i]}"; else conf_edit 'del(.gitea[$i])' --argjson i "$n"; pin_prune "${G_URL[n]}"; fi
         cred_load; toast ok 'Removed' ;;
     esac
   done

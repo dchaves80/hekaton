@@ -38,6 +38,7 @@ acerca() {
   ac_line git 'clonar y sincronizar repositorios'
   ac_line gh 'entrar a GitHub por el navegador'
   ac_line "$b" 'ver archivos con colores'
+  ac_line openssl 'mostrar certificados no reconocidos'
   ac_line secret-tool 'guardar las claves en el llavero del sistema'
   e=$(docker version --format '{{.Server.Version}}' 2>/dev/null); echo
   echo '## Motor de Docker'; echo

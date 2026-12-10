@@ -76,7 +76,7 @@ screen_home() {
     for l in "${PROXIMAS[@]}"; do IFS='|' read -r k a b <<<"$l"; M+=("$k|$a|próximamente"); done
     M+=('q|DESCONECTAR|'); nm=${#M[@]}
     [[ ! $ver ]] && M[0]='c|CONTENEDORES|···' M[1]='i|IMÁGENES|···'
-    tui_size; L=(); hints '↑↓|mover' 'enter|entrar' 'letra|atajo directo' 'l|English' 'q|salir'
+    tui_size; L=(); hints '↑↓|mover' 'enter|entrar' 'letra|atajo directo' 'l|English' 'v|certificados' 'q|salir'
     g=0; ((FX && RANDOM % 14 == 0)) && g=1; logo $g
     pad=$(((COLS - LG_W) / 2)); ((pad < 0)) && pad=0
     # airy: un renglón libre entre opciones. El titán va al costado o debajo, según entre.
@@ -116,7 +116,7 @@ screen_home() {
     for i in "${!M[@]}"; do [[ ${M[i]%%|*} == "$KEY" ]] && cur=$i; done
     case $KEY in
       c) screen_containers ;; i) screen_images ;; h) screen_hub ;; m) screen_hub mios ;; r) screen_registries ;;
-      t) screen_forge gitea ;; g) screen_forge github ;; a) screen_creds ;; l) conf_edit '.lang = $l' --arg l "$([[ $IDIOMA == es ]] && echo en || echo es)"; OTRO_IDIOMA=1; return ;; s) pager 'SISTEMA · medir el disco puede tardar' 0 sys_info ;; b) PMODE=text pager 'ACERCA DE' 0 acerca ;; q) return ;;
+      v) screen_certs ;; t) screen_forge gitea ;; g) screen_forge github ;; a) screen_creds ;; l) conf_edit '.lang = $l' --arg l "$([[ $IDIOMA == es ]] && echo en || echo es)"; OTRO_IDIOMA=1; return ;; s) pager 'SISTEMA · medir el disco puede tardar' 0 sys_info ;; b) PMODE=text pager 'ACERCA DE' 0 acerca ;; q) return ;;
       ?) for i in "${!PROXIMAS[@]}"; do [[ ${PROXIMAS[i]%%|*} == "$KEY" ]] && locked "$i"; done ;;
     esac
     [[ $KEY == TICK || $KEY == NONE ]] || last=-99 fresh=1
@@ -348,7 +348,7 @@ reg_add() {
   local -a F_HINT=('como quieras llamarlo' 'registry.midominio.com · ghcr.io · localhost:5000' 'opcional · vacío entra como anónimo' 'opcional · contraseña o token de acceso')
   while form 'NUEVO REGISTRY' 'CONECTAR'; do
     n=${F_VAL[0]} url=${F_VAL[1]// /} u=${F_VAL[2]// /} p=${F_VAL[3]}
-    [[ $url == http?(s)://* ]] || { [[ $url =~ ^(localhost|127\.) ]] && url="http://$url" || url="https://$url"; }
+    url_guess "$url"; url=$REPLY
     url=${url%/}; url=${url%/v2}
     [[ $url =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?$ ]] || { confirm 'DIRECCIÓN INVÁLIDA' 'Va solo el servidor y, si hace falta, el puerto:' 'registry.midominio.com:5000' '' '¿Corregir?' && continue; return; }
     [[ $n ]] || { host_of "$url"; n=$REPLY; }
@@ -358,7 +358,7 @@ reg_add() {
     if ! reg_check "$url" "$u" "$p"; then err_text; confirm 'SIN CONEXIÓN' "${REPLY:0:COLS-12}" '' '¿Guardarlo de todos modos?' || continue; fi
     conf_edit '.registries += [{name: $n, url: $l, user: $u}]' --arg n "$n" --arg l "$url" --arg u "$u"
     if [[ $u ]]; then cred_set "$url" "$u" "$p"; toast ok "$n agregado · contraseña en: $REPLY"; else toast ok "$n agregado"; fi
-    return
+    docker_trust "$url"; return
   done
 }
 screen_registries() {
@@ -367,7 +367,7 @@ screen_registries() {
   while :; do
     reg_load; ID=("${R_URL[@]}") SRCH=(); for i in "${!R_NAME[@]}"; do SRCH+=("${R_NAME[i]} ${R_URL[i]}"); done; list_id; list_sync "$REPLY"
     pl $((${#ID[@]} - 1)) remoto remotos; top REGISTRYS "$REPLY "
-    hints '↑↓|mover' 'enter|explorar' 'a|agregar' 'c|cuenta' 'd|quitar' '/|filtrar' 'q|volver'
+    hints '↑↓|mover' 'enter|explorar' 'a|agregar' 'c|cuenta' 't|certificado' 'd|quitar' '/|filtrar' 'q|volver'
     fit NOMBRE 24; a=$REPLY; fit DIRECCIÓN $((COLS - 59)); put "   $RED2$a $REPLY CUENTA"
     body_rows; list_draw "$REPLY" reg_row; bottom; read_key 1; list_key && continue
     a=$KEY; [[ $a == q || $a == ESC || $a == LEFT ]] && return
@@ -375,10 +375,10 @@ screen_registries() {
     list_cur || continue; i=$REPLY
     case $a in
       ENTER|RIGHT) ((i)) && screen_catalog "$i" || screen_hub "${R_USER[0]:+mios}" ;;
-      c) reg_account "$i" ;;
+      c) reg_account "$i" ;; t) reg_cert "${R_URL[i]}" ;;
       d|DEL) if ((i == 0)); then toast info 'Docker Hub viene fijo; con c podés quitar la cuenta'; continue; fi
         confirm 'QUITAR REGISTRY' "${R_NAME[i]} · ${R_URL[i]}" '' 'Se quita de esta lista junto con su contraseña guardada.' 'En el servidor no cambia nada.' || continue
-        cred_del "${R_URL[i]}" "${R_USER[i]}"; conf_edit 'del(.registries[$i])' --argjson i $((i - 1)); toast ok "${R_NAME[i]} quitado" ;;
+        cred_del "${R_URL[i]}" "${R_USER[i]}"; conf_edit 'del(.registries[$i])' --argjson i $((i - 1)); pin_prune "${R_URL[i]}"; toast ok "${R_NAME[i]} quitado" ;;
     esac
   done
 }
@@ -457,7 +457,7 @@ screen_creds() {
       x) [[ ${CT[i]} == reg && $n == 0 ]] && { toast info 'Docker Hub viene fijo; con d podés olvidar la clave'; continue; }
         confirm 'QUITAR DE LA LISTA' "${CN[i]}" '' 'También borra su clave de esta computadora.' 'En el servidor no cambia nada.' || continue
         cred_forget
-        if [[ ${CT[i]} == reg ]]; then conf_edit 'del(.registries[$i])' --argjson i $((n - 1)); else conf_edit 'del(.gitea[$i])' --argjson i "$n"; fi
+        if [[ ${CT[i]} == reg ]]; then conf_edit 'del(.registries[$i])' --argjson i $((n - 1)); pin_prune "${CK[i]}"; else conf_edit 'del(.gitea[$i])' --argjson i "$n"; pin_prune "${G_URL[n]}"; fi
         cred_load; toast ok 'Quitado' ;;
     esac
   done

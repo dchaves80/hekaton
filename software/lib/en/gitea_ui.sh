@@ -49,7 +49,7 @@ gt_add() { # gitea|github (para GitHub Enterprise)
   local -a F_HINT=('whatever you want to call it' "$([[ $kind == github ]] && echo 'github.mycompany.com · company.ghe.com' || echo 'git.mydomain.com · localhost:3000')" 'optional · leave it empty and I ask the server' "$(gt_hint_tok "$kind")")
   while form "NEW ${kind^^} SERVER" 'CONNECT'; do
     n=${F_VAL[0]} url=${F_VAL[1]// /}
-    [[ $url == http?(s)://* ]] || { [[ $url =~ ^(localhost|127\.) ]] && url="http://$url" || url="https://$url"; }
+    url_guess "$url"; url=$REPLY
     url=${url%/}; url=${url%/api/v[13]}
     [[ $url =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._/-]+)?$ ]] || { confirm 'INVALID ADDRESS' 'Enter the server address: git.mydomain.com' '' 'Fix it?' && continue; return 1; }
     [[ $n ]] || { host_of "$url"; n=$REPLY; }
@@ -177,7 +177,7 @@ gt_repo() { # dueño/nombre
         commits) gt_commits '' ;; branches) gt_branches ;; tags) gt_tags ;; releases) gt_releases ;;
         issues) gt_issues issues ;; pulls) gt_issues pulls ;; actions) gt_runs ;; wiki) gt_wiki ;; esac ;;
       c) gt_clone "$GR" "${LG_N[9]}" ;;
-      g) [[ $path ]] && { outside "UPDATE ▸ $GR" gt_git -C "$path" pull --ff-only && toast ok 'Copy updated' || toast err 'Could not update: check the status with s'; } ;;
+      g) [[ $path ]] && { tls_pre "$G_BASE" && outside "UPDATE ▸ $GR" gt_git -C "$path" pull --ff-only && toast ok 'Copy updated' || toast err 'Could not update: check the status with s'; } ;;
       G) [[ $path ]] && gt_push "$path" ;;
       s) [[ $path ]] && PMODE=text pager "STATUS ▸ ${path/#$HOME/\~}" 0 gt_status "$path" ;;
       e) [[ $path ]] && PAUSE=0 outside "SHELL ▸ $path   (exit to come back)" env -C "$path" "${SHELL:-bash}" ;;
@@ -195,6 +195,7 @@ gt_push() { # carpeta
   n=$(git -C "$1" rev-list --count '@{u}..' 2>/dev/null || echo 'all')
   [[ $n == 0 ]] && { toast info 'There are no commits to push'; return; }
   confirm 'PUSH COMMITS' "$n commits from branch $b" "  ▸ $G_LABEL · $GR" || return
+  tls_pre "$G_BASE" || return
   if outside "PUSH ▸ $GR" gt_git -C "$1" push -u origin "$b"; then toast ok 'Pushed'; a=r; else toast err 'Could not push'; fi
 }
 gt_clone() { # dueño/nombre [url ssh]
@@ -214,6 +215,7 @@ gt_clone() { # dueño/nombre [url ssh]
   fi
   if [[ ${F_VAL[1]} == ssh ]]; then url=$ssh; [[ $url =~ ^(ssh://)?[A-Za-z0-9._-]+@[A-Za-z0-9] ]] || { toast err 'The server does not offer SSH'; return 1; }; else url="$G_BASE/$full.git"; fi
   args=(clone); [[ ${F_VAL[2]// /} ]] && args+=(--branch "${F_VAL[2]// /}"); [[ ${F_VAL[3]} == full ]] || args+=(--depth 1)
+  [[ ${F_VAL[1]} == ssh ]] || tls_pre "$G_BASE" || return 1
   mkdir -p "$(dirname "$dest")"
   if outside "CLONE ▸ $full" gt_git "${args[@]}" -- "$url" "$dest"; then
     clone_note "$full" "$dest"

@@ -48,7 +48,7 @@ gt_add() { # gitea|github (para GitHub Enterprise)
   local -a F_HINT=('como quieras llamarlo' "$([[ $kind == github ]] && echo 'github.miempresa.com · empresa.ghe.com' || echo 'git.midominio.com · localhost:3000')" 'opcional · si lo dejás vacío se lo pregunto al servidor' "$(gt_hint_tok "$kind")")
   while form "NUEVO SERVIDOR ${kind^^}" 'CONECTAR'; do
     n=${F_VAL[0]} url=${F_VAL[1]// /}
-    [[ $url == http?(s)://* ]] || { [[ $url =~ ^(localhost|127\.) ]] && url="http://$url" || url="https://$url"; }
+    url_guess "$url"; url=$REPLY
     url=${url%/}; url=${url%/api/v[13]}
     [[ $url =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._/-]+)?$ ]] || { confirm 'DIRECCIÓN INVÁLIDA' 'Va la dirección del servidor: git.midominio.com' '' '¿Corregir?' && continue; return 1; }
     [[ $n ]] || { host_of "$url"; n=$REPLY; }
@@ -176,7 +176,7 @@ gt_repo() { # dueño/nombre
         commits) gt_commits '' ;; branches) gt_branches ;; tags) gt_tags ;; releases) gt_releases ;;
         issues) gt_issues issues ;; pulls) gt_issues pulls ;; actions) gt_runs ;; wiki) gt_wiki ;; esac ;;
       c) gt_clone "$GR" "${LG_N[9]}" ;;
-      g) [[ $path ]] && { outside "ACTUALIZAR ▸ $GR" gt_git -C "$path" pull --ff-only && toast ok 'Copia actualizada' || toast err 'No se pudo actualizar: mirá el estado con s'; } ;;
+      g) [[ $path ]] && { tls_pre "$G_BASE" && outside "ACTUALIZAR ▸ $GR" gt_git -C "$path" pull --ff-only && toast ok 'Copia actualizada' || toast err 'No se pudo actualizar: mirá el estado con s'; } ;;
       G) [[ $path ]] && gt_push "$path" ;;
       s) [[ $path ]] && PMODE=text pager "ESTADO ▸ ${path/#$HOME/\~}" 0 gt_status "$path" ;;
       e) [[ $path ]] && PAUSE=0 outside "SHELL ▸ $path   (exit para volver)" env -C "$path" "${SHELL:-bash}" ;;
@@ -194,6 +194,7 @@ gt_push() { # carpeta
   n=$(git -C "$1" rev-list --count '@{u}..' 2>/dev/null || echo 'todos los')
   [[ $n == 0 ]] && { toast info 'No hay commits para subir'; return; }
   confirm 'SUBIR COMMITS' "$n commits de la rama $b" "  ▸ $G_LABEL · $GR" || return
+  tls_pre "$G_BASE" || return
   if outside "SUBIR ▸ $GR" gt_git -C "$1" push -u origin "$b"; then toast ok 'Subido'; a=r; else toast err 'No se pudo subir'; fi
 }
 gt_clone() { # dueño/nombre [url ssh]
@@ -213,6 +214,7 @@ gt_clone() { # dueño/nombre [url ssh]
   fi
   if [[ ${F_VAL[1]} == ssh ]]; then url=$ssh; [[ $url =~ ^(ssh://)?[A-Za-z0-9._-]+@[A-Za-z0-9] ]] || { toast err 'El servidor no ofrece SSH'; return 1; }; else url="$G_BASE/$full.git"; fi
   args=(clone); [[ ${F_VAL[2]// /} ]] && args+=(--branch "${F_VAL[2]// /}"); [[ ${F_VAL[3]} == completo ]] || args+=(--depth 1)
+  [[ ${F_VAL[1]} == ssh ]] || tls_pre "$G_BASE" || return 1
   mkdir -p "$(dirname "$dest")"
   if outside "CLONAR ▸ $full" gt_git "${args[@]}" -- "$url" "$dest"; then
     clone_note "$full" "$dest"

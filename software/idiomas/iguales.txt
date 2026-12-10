@@ -442,3 +442,32 @@ map(.rev) | max
 https://github.com/dchaves80/hekaton
 {{.Client.Version}}
 ## HEKATON $VERSION
+del(.certs[$u])
+PINS[$1]
+$TMP/cert.pem
+sha256//
+Subject Alternative Name
+does match
+.certs[$u] = $p
+$TMP/tls
+$d/ca.crt
+$1/ca.crt
+DT_NO[$url]
+DT_NO[$1]
+https://$REPLY
+insecure
+pinnedpubkey = \"${PINS[$h]}\"
+https://${url%%/*}/v2/
+.sin_verificar == true
+PINS[$REPLY]
+pinnedpubkey = \"$p\"
+%{http_code} %{url_effective}
+https://${1%%/*}/
+http://$1
+https://$1
+%{certs}
+.sin_verificar = true
+del(.sin_verificar)
+http.$REPLY/.sslVerify=false
+http.$REPLY/.pinnedPubkey=$p
+s/^curl: ([0-9]*) //p
