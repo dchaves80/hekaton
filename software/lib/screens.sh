@@ -72,7 +72,7 @@ screen_home() {
       done; }
     M=("c|CONTENEDORES|$on activos de $((on + pa + off))" "i|IMÁGENES|$img locales" 'h|DOCKER HUB|buscar y descargar' "m|MIS REPOS|${R_USER[0]:-sin cuenta}"
        "r|REGISTRYS|$(pl $((${#R_NAME[@]} - 1)) remoto remotos; echo "$REPLY")"
-       "t|GITEA|${gtl:0:18}" "g|GITHUB|${ghl:0:18}" "a|CREDENCIALES|$(pl $nc guardada guardadas; echo "$REPLY")" 's|SISTEMA|disco y motor' "b|ACERCA DE|versión $VERSION")
+       "t|GITEA|${gtl:0:18}" "g|GITHUB|${ghl:0:18}" "3|K3S|$(k_bin && echo 'solo lectura' || echo 'no instalado')" "a|CREDENCIALES|$(pl $nc guardada guardadas; echo "$REPLY")" 's|SISTEMA|disco y motor' "b|ACERCA DE|versión $VERSION")
     for l in "${PROXIMAS[@]}"; do IFS='|' read -r k a b <<<"$l"; M+=("$k|$a|próximamente"); done
     M+=('q|DESCONECTAR|'); nm=${#M[@]}
     [[ ! $ver ]] && M[0]='c|CONTENEDORES|···' M[1]='i|IMÁGENES|···'
@@ -116,7 +116,7 @@ screen_home() {
     for i in "${!M[@]}"; do [[ ${M[i]%%|*} == "$KEY" ]] && cur=$i; done
     case $KEY in
       c) screen_containers ;; i) screen_images ;; h) screen_hub ;; m) screen_hub mios ;; r) screen_registries ;;
-      v) screen_certs ;; t) screen_forge gitea ;; g) screen_forge github ;; a) screen_creds ;; l) conf_edit '.lang = $l' --arg l "$([[ $IDIOMA == es ]] && echo en || echo es)"; OTRO_IDIOMA=1; return ;; s) pager 'SISTEMA · medir el disco puede tardar' 0 sys_info ;; b) PMODE=text pager 'ACERCA DE' 0 acerca ;; q) return ;;
+      3) screen_k8s ;; v) screen_certs ;; t) screen_forge gitea ;; g) screen_forge github ;; a) screen_creds ;; l) conf_edit '.lang = $l' --arg l "$([[ $IDIOMA == es ]] && echo en || echo es)"; OTRO_IDIOMA=1; return ;; s) pager 'SISTEMA · medir el disco puede tardar' 0 sys_info ;; b) PMODE=text pager 'ACERCA DE' 0 acerca ;; q) return ;;
       ?) for i in "${!PROXIMAS[@]}"; do [[ ${PROXIMAS[i]%%|*} == "$KEY" ]] && locked "$i"; done ;;
     esac
     [[ $KEY == TICK || $KEY == NONE ]] || last=-99 fresh=1

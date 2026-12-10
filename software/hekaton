@@ -2,7 +2,7 @@
 # HEKATON - contenedores, registrys y repositorios en la terminal, estilo NODLAN
 set -u
 shopt -s extglob   # antes de leer los módulos: usan patrones extendidos
-VERSION=2.3.0
+VERSION=2.4.0
 if ((BASH_VERSINFO[0] < 5)); then echo 'hekaton: bash 5+' >&2; exit 1; fi
 
 CONF_LANG() { jq -r '.lang // ""' "${XDG_CONFIG_HOME:-$HOME/.config}/hekaton/config.json" 2>/dev/null; }
@@ -24,7 +24,7 @@ DIR=$(dirname "$(realpath "${BASH_SOURCE[0]}")")
 modulo() { REPLY="$DIR/lib/$1.sh"; [[ $IDIOMA == en && -f $DIR/lib/en/$1.sh ]] && REPLY="$DIR/lib/en/$1.sh"; return 0; }
 
 if ((AYUDA)); then
-  di "HEKATON $VERSION - Docker, registrys, Gitea y GitHub con flechitas
+  di "HEKATON $VERSION - Docker, registrys, K3s, Gitea y GitHub con flechitas
 
   hekaton                abre la interfaz
   hekaton --lang en      en inglés, solo por esta vez (es | en)
@@ -34,7 +34,7 @@ if ((AYUDA)); then
   hekaton --version
 
 El idioma se cambia con la tecla l en la portada y queda guardado.
-Variables: HEKATON_NO_KEYRING=1 ignora el llavero del sistema." "HEKATON $VERSION - Docker, registries, Gitea and GitHub from your arrow keys
+Variables: HEKATON_NO_KEYRING=1 ignora el llavero del sistema." "HEKATON $VERSION - Docker, registries, K3s, Gitea and GitHub from your arrow keys
 
   hekaton                open the interface
   hekaton --lang es      in Spanish, just this once (es | en)
@@ -55,7 +55,10 @@ if ((ACERCA)); then   # antes de revisar dependencias: sirve para ver cuál falt
 fi
 
 faltan=''
-for c in docker jq curl; do command -v "$c" >/dev/null || faltan+=" $c"; done
+for c in docker jq curl; do
+  [[ $c == docker ]] && { command -v kubectl || command -v k3s; } >/dev/null && continue   # puede ser un servidor solo con K3s
+  command -v "$c" >/dev/null || faltan+=" $c"
+done
 [[ $faltan ]] && { di "hekaton: falta instalar:$faltan" "hekaton: please install:$faltan" >&2; exit 1; }
 [[ -t 0 && -t 1 ]] || { di 'hekaton necesita una terminal interactiva' 'hekaton needs an interactive terminal' >&2; exit 1; }
 
@@ -90,7 +93,7 @@ trap 'RESIZED=1' WINCH
 # Cambiar de idioma es volver a leer los módulos: la sesión sigue abierta.
 INICIO=1
 while :; do
-  for m in theme titan tui certs registry docker gitea github despliegues screens gitea_ui despliegues_ui acerca; do
+  for m in theme titan tui certs registry docker gitea github despliegues screens gitea_ui despliegues_ui k8s acerca; do
     modulo $m; . "$REPLY" || exit 1
   done
   IDLE=$(di 'enlazando con docker…' 'linking with docker…') DOCKER_V='' OTRO_IDIOMA=0

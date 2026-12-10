@@ -1,7 +1,7 @@
 # HEKATON
 
 Consola cyberpunk para manejar con flechitas contenedores, imágenes, Docker Hub, registrys
-remotos, GitHub y servidores Gitea. Bash puro, en español e inglés.
+remotos, GitHub y servidores Gitea, y para mirar clústeres de K3s. Bash puro, en español e inglés.
 
 *Hekaton* es "cien" en griego, por los hecatónquiros: los gigantes de cien brazos.
 
@@ -26,6 +26,7 @@ curl -sfL https://raw.githubusercontent.com/dchaves80/hekaton/main/instalador/de
 | [Instalación](doc/instalacion.md) | qué hace el instalador, opciones, requisitos y desinstalación |
 | [Uso](doc/uso.md) | opciones, idioma y teclas de cada pantalla |
 | [Despliegues](doc/despliegues.md) | puertos, variables, volúmenes y redes; historial, volver atrás y adelante |
+| [K3s](doc/k3s.md) | mirar un clúster: pods, logs, servicios, nodos y eventos, sin cambiar nada |
 | [Cuentas y contraseñas](doc/cuentas.md) | dónde se guarda cada cosa |
 | [Gitea](doc/gitea.md) | repos, archivos, issues, PRs, ramas y releases |
 | [GitHub](doc/github.md) | cómo conectarse y qué cambia respecto de Gitea |

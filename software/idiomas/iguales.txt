@@ -471,3 +471,94 @@ del(.sin_verificar)
 http.$REPLY/.sslVerify=false
 http.$REPLY/.pinnedPubkey=$p
 s/^curl: ([0-9]*) //p
+.clientVersion.gitVersion // empty
+config get-contexts
+config current-context
+$HOME/.kube/config
+$TMP/k3s.yaml
+Init:
+Error
+PodInitializing
+ContainerCreating
+PodScheduled
+False
+Unschedulable
+Terminating
+Succeeded
+Completed
+Unknown
+CrashLoop
+Image|ErrImage
+OOM
+Evicted
+Config
+Error|Failed|Unknown|NodeLost|BackOff
+Running
+pod/
+DaemonSet
+Job
+CronJob
+deploy
+sts
+ds
+cron
+job
+Ingress
+ingress
+None
+TCP
+Ready
+True
+node//
+node-role.kubernetes.io/
+worker
+InternalIP
+event/
+Normal
+normal
+Bound
+persistentvolumeclaim/
+$TMP/kcfg.$BASHPID
+secret/
+configmap/
+config
+sort_by(.[:3])[] | .[3]
+$TMP/kini.$BASHPID
+pods
+Pod
+wl
+svc
+pvc
+nodes
+ready
+version
+cpu %d\nmem %d\n
+ctx ${KCTX:-$(kc config current-context 2>/dev/null)}
+$TMP/kpod.$BASHPID
+ip
+Image
+involvedObject.name=$2,involvedObject.kind=Pod
+LOGS ▸ $2 ▸ ${O[i]#*|}
+CPU|6r|104
+MEM|7r|104
+CPU|5r
+MEM|5r
+IP|15|80
+y|yaml
+$tag.out
+$tag.err
+POD ▸ $n
+YAML ▸ $n
+$n ▸ PODS
+spec.nodeName=$n
+Service
+In
+in (
+NotIn
+notin (
+Exists
+$3 ▸ PODS
+job-name in (
+${D[pods]} pods
+p|PODS|$v
+· ${D[ingress]} ingress

@@ -430,11 +430,14 @@ tbl_cells() { # campos...: REPLY = fila alineada según SPEC
 }
 tbl_row() { local -a f; IFS=$US read -ra f <<<"${ROW[$1]}"; [[ ${ROWC:-} ]] && $ROWC "${f[@]}"; tbl_cells "${f[@]:1}"; fit "${REPLY% }" "$2"; }
 tbl_load() { # mensaje comando...: rc 0 si cargó
-  local l rc keep; SPIN_CANCEL=1 spin "$@"; rc=$?
+  local rc; SPIN_CANCEL=1 spin "$@"; rc=$?
   ((rc == 130)) && return 130
   ((rc)) && { err_text; toast err "$REPLY"; return 1; }
-  list_id; keep=$REPLY; ID=() ROW=() SRCH=()
-  while IFS= read -r l; do [[ $l ]] || continue; ID+=("${l%%"$US"*}"); ROW+=("$l"); SRCH+=("${l//$US/ }"); done <"$TMP/out"
+  tbl_fill "$TMP/out"
+}
+tbl_fill() { # archivo: filas nuevas, con el cursor donde estaba
+  local l keep; list_id; keep=$REPLY; ID=() ROW=() SRCH=()
+  while IFS= read -r l; do [[ $l ]] || continue; ID+=("${l%%"$US"*}"); ROW+=("$l"); SRCH+=("${l//$US/ }"); done <"$1"
   list_sync "$keep"
 }
 tbl_show() { # título derecha (usa HK para la ayuda y PRE[] para líneas de arriba)

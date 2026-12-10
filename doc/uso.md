@@ -34,6 +34,7 @@ En todas las listas: `↑↓` mover, `RePág/AvPág/Inicio/Fin`, `enter` menú d
 | Docker Hub   | `b` buscar · `c` cuenta · `enter` versiones |
 | Mis repos    | los de tu cuenta y tus organizaciones, privados primero · `v` solo privados / todos · `o` cambiar dueño · `m` recargar · `enter` versiones |
 | Versiones    | `p` descargar · `x` descargar y ejecutar · `i` ficha · `v` escribir versión |
+| K3s          | solo para mirar, ver [K3s](k3s.md) |
 | Credenciales | `enter` configurar · `t` probar · `d` olvidar clave · `a` agregar registry, GitHub o Gitea · `x` quitar de la lista |
 | Registrys    | `a` agregar · `c` cuenta · `t` certificado · `d` quitar · `enter` explorar (`g` abre un repositorio por nombre) |
 
