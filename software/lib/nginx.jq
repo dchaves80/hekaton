@@ -43,7 +43,7 @@ def indice($base; $apag; $hechos):
       | ($doms[0] // "") as $d0 | (if ($d0 | es_www) and ($doms | index($d0[4:]) != null) then [$d0[4:]] + ($doms | map(select(. != $d0[4:]))) else $doms end) as $doms
       | ($b[0].f) as $f | ($f | startswith($base + "/")) as $mio
       | {id: "\($f)#\($b[0].n)", f: $f, ns: (if $mio then $f[($base | length) + 1:] | split("/")[0] else "" end), doms: $doms, unico: ($g | length == 1), off: $b[0].off, hecho: ($mio and ($hechos | index($f) != null)),
-         bl: ($b | map({l1, l2, ok})), ssl: any($b[]; .ssl), crt: ([$b[] | .crt | select(. != "")][0] // ""), key: ([$b[] | .key | select(. != "")][0] // ""), al: ([($m + $b)[] | .al | select(. != "")][0] // ""), el: ([($m + $b)[] | .el | select(. != "")][0] // ""),
+         bl: ($b | map({n, l1, l2, ok})), ssl: any($b[]; .ssl), crt: ([$b[] | .crt | select(. != "")][0] // ""), key: ([$b[] | .key | select(. != "")][0] // ""), al: ([($m + $b)[] | .al | select(. != "")][0] // ""), el: ([($m + $b)[] | .el | select(. != "")][0] // ""),
          dir443: ([$b[] | .es[] | select(.ssl) | .dir][0] // "*:443"), p80: any($b[].es[]; .p == "80"),
          rutas: ([(if $m == [] then $b else $m end | sort_by(if .ssl then 0 else 1 end))[] | . as $x | (.loc | map(select(.r | test("acme-challenge") | not))) as $l
              | if $l != [] then $l[] | if .t == "files" then .t = "dir" | .v = (if .v == "" then $x.root else .v end) else . end
@@ -102,7 +102,7 @@ def filas: . as $m | (.doms | to_entries[] | ["dom:\(.key)", "dom", (if .key == 
 # ── de un archivo a mano a una ficha ────────────────────────────────────────
 # entrada: filas X del volcado. $ng: índice, $nom: {dirección: nombre} para los destinos. Sale {ficha, destinos} o {no: motivo, q: detalle}
 def convertir($ng; $nom):
-  map(split(us) | {l: .[1], id: .[3], p: .[4], b: (.[5] == "1"), c: .[6], k: .[7], a: .[8:]}) as $x
+  map(gsub("\u001e"; "\n") | split(us) | {l: .[1], id: .[3], p: .[4], b: (.[5] != "0"), c: .[6], k: .[7], a: .[8:]}) as $x
   | def hijos($i): [$x[] | select(.p == $i)];
     def no($m; $q): {no: $m, q: $q};
     def crudas: map((.c | sub("[ \t]+$"; "")) + ";") | join("\n");
@@ -152,3 +152,38 @@ def convertir($ng; $nom):
                  redir: $r80, canon: $canon, max: ([$d[] | select(.k == "client_max_body_size") | .a[0]][0] // "" | ascii_downcase), esp: "", log: false, extra: $extra,
                  rutas: [$r1[] | if .t == "dest" then . as $z | .v = ([$dest[] | select(.d == $z.d and .e == $z.e) | .n][0]) | del(.d, .e) else . end]}, destinos: $dest}
         end end end;
+
+# ── las partes de un archivo, para cambiarlas de a una ──────────────────────
+# entrada: filas X y P del volcado con pos=1. q: nombre tal como está escrito, v: el resto, sin tocar
+def arbol: map(split(us)) as $f | (reduce ($f[] | select(.[0] == "P")) as $r ({}; .[$r[1]] = ($r[2:] | map(if . == "" then 0 else tonumber end)))) as $p
+  | [$f[] | select(.[0] == "X") | map(gsub("\u001e"; "\n")) | . as $r | ($r[6] | capture("^(?<q>\"([^\"\\\\]|\\\\.)*\"|'([^'\\\\]|\\\\.)*'|[^ ]+) *(?<v>(.|\n)*)$") // {q: $r[7], v: ""}) as $c | ($p[$r[3]] // [0, 0, 0, 0, 0, 0]) as $z
+      | {id: $r[3], p: $r[4], b: ($r[5] != "0"), lua: ($r[5] == "2"), k: $r[7], q: $c.q, v: ($c.v | sub("[ \t]+$"; "")), a: $r[8:], l1: $z[0], c1: $z[1], l2: $z[2], c2: $z[3], lb: $z[4], cb: $z[5]}]
+  | (reduce (to_entries[] | select(.value.b and .value.k == "server")) as $e ({n: 0, x: .}; .n += 1 | .x[$e.key].n = .n)) | .x;
+def par: IN("proxy_set_header", "add_header", "set", "fastcgi_param", "uwsgi_param", "proxy_cookie_path", "error_page");
+def en_dos: # {n, v}: nombre y valor, para las que llevan los dos. v queda tal como está escrito
+  if .k == "error_page" then {n: (.a[:-1] | join(" ")), v: (.a[-1:][0] // "")}
+  else (.v | capture("^(?<n>\"[^\"]*\"|'[^']*'|[^ ]+) *(?<v>(.|\n)*)$") // {n: "", v: ""}) end;
+def tapa($n): if ($n | test("auth|token|secret|passw|key|clave"; "i")) and (test("\\$") | not) and . != "" then "••••••" else gsub("(?<a>://[^/@ :]+:)[^/@ ]+@"; "\(.a)••••••@") end;
+# filas de la pantalla. $bn: qué bloques server son del sitio, $foco: bloque abierto o "", $o: el árbol sin cambios
+# salida: id, tipo, directiva, nombre, valor, partes, cambiada
+def partes($bn; $foco; $o): . as $x
+  | def firma($t): reduce $t[] as $e ({r: {"0": ""}, f: {}}; (.r[$e.p] + "/" + $e.q + " " + $e.v) as $s | .r[$e.id] = $s | .f[$s] = 1);
+  firma($o).f as $viejo | firma($x).r as $mia | (reduce $x[] as $e ({}; .[$e.p] += [$e])) as $h
+  | def nueva: $viejo[$mia[.id]] == null;
+    def cambio: nueva or any(($h[.id] // [])[]; cambio);
+    def peso: if .k == "server_name" then 0 elif .k == "listen" then 1 elif .k | test("^ssl_|^http2$") then 2 elif .k | IN("proxy_pass", "fastcgi_pass", "return", "root", "alias", "index", "try_files") then 3 elif .k == "location" then 5 elif .b then 6 else 4 end;
+    def resumen: ($h[.id] // []) as $c | ([$c[] | select(.k | IN("proxy_pass", "fastcgi_pass", "uwsgi_pass", "grpc_pass"))][0]) as $pp | ([$c[] | select(.k == "return")][0]) as $re | ([$c[] | select(.k | IN("alias", "root"))][0]) as $di
+      | if .lua then "lua" elif $pp then "▸ " + ($pp.v | tapa("")) elif $re then "↪ " + $re.v elif $di then "▤ " + $di.v elif .k == "upstream" then "▸ " + ([$c[] | select(.k == "server") | .a[0]] | join("  ")) else "" end;
+    def fila: . as $e | (if .p == "0" then "" else ([$x[] | select(.id == $e.p) | .k][0]) end) as $pk
+      | if .k == "server_name" then (.a | to_entries[] | ["\($e.id).\(.key)", "dom", "server_name", (if .key == 0 then "1" else "" end), .value, "", (if ($e | nueva) and (.value as $d | [$o[] | select(.k == "server_name" and .p == $e.p) | .a[]] | index($d) == null) then 1 else "" end)])
+        elif .b then [.id, "blk", .k, .v, resumen, ($h[.id] // [] | length), (if cambio then 1 else "" end)]
+        elif $pk | IN("map", "geo", "types", "split_clients") then [.id, "map", .k, .q, .v, "", (if nueva then 1 else "" end)]
+        elif .k | par then en_dos as $d | [.id, "dir", .k, $d.n, ($d.v | tapa($d.n)), "", (if nueva then 1 else "" end)]
+        else [.id, "dir", .k, "", (.v | tapa("")), "", (if nueva then 1 else "" end)] end;
+    def hijos: [$h[.id] // [] | to_entries[] | .value + {o: .key}] | sort_by([peso, .o])[] | fila;
+  (if $foco != "" then $x[] | select(.id == $foco) | [.id, "cab", .k, "", .v, "", (if nueva then 1 else "" end)], hijos
+   else [$x[] | select(.n != null and (.n as $n | $bn | index($n) != null))] as $s
+     | def seguro: any($h[.id][]?; .k == "ssl_certificate" or (.k == "listen" and (.a | index("ssl") != null)));   # el bloque con https, primero
+       ($s | sort_by([(seguro | not), .n])[] | [.id, "srv", "server", "", ([$h[.id][]? | select(.k == "listen") | .v] | join("  ")), (if seguro then 1 else "" end), ""], hijos),
+       (if $s[0].p == "0" then [$x[] | select(.p == "0" and .k != "server")] | if . == [] then empty else ["-", "arc", "", "", "", "", ""], (.[] | fila) end else empty end) end)
+  | map(tostring | gsub("[\n\t]"; " ")) | linea;

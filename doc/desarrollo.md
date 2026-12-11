@@ -25,7 +25,9 @@ hekaton            arranque, opciones y limpieza
     lib/nginx.awk          lee la configuración de nginx y la pasa a filas
     lib/nginx.jq           índice de sitios, texto de un dominio y conversión a formulario
     lib/nginx.sh           permisos, aplicar con vuelta atrás, certificados y estado
-    lib/nginx_ui.sh        pantallas de nginx
+    lib/nginx_ui.sh        pantallas de nginx y formulario corto
+    lib/nginx_partes.sh    formulario por partes: cambia solo el pedazo elegido
+    lib/nginx_ed.awk       reemplaza, quita o agrega un pedazo de un archivo
     lib/registry.sh    credenciales, Docker Hub y API de registrys
     lib/titan.sh       el gigante de la portada; sus cuadros los genera arte/titan.py (pillow y numpy)
     lib/en/            los mismos módulos en inglés, generados desde idiomas/en.txt

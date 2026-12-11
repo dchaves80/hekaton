@@ -6,17 +6,20 @@
 #   I archivo contexto línea patrón include           H archivo tipo ruta        logs generales
 #   M archivo json                  ficha de HEKATON  E archivo línea            llaves sin cerrar
 # Con -v volcado=1 escribe en cambio cada directiva: X línea profundidad id padre abre texto args...
+# (abre: 1 un bloque, 2 un bloque de lua, que no se mira por dentro). Con -v pos=1 suma dónde está:
+#   P id línea1 columna1 línea2 columna2 línea_llave columna_llave      columnas en bytes
 BEGIN { S = "\037"; arch = "" }
-function ini() { if (arch != "" && (d || q != "" || na)) if (!volcado) print "E" S arch S fin; arch = FILENAME; d = 0; na = 0; tok = ""; hay = 0; q = ""; sv = 0; ids = 0; crudo = ""; lua = 0 }
+function ini() { if (arch != "" && (d || q != "" || na)) if (!volcado || pos) print "E" S arch S fin; arch = FILENAME; d = 0; na = 0; tok = ""; hay = 0; q = ""; sv = 0; ids = 0; crudo = ""; lua = 0 }
 function corta() { if (hay) { a[++na] = tok; tok = ""; hay = 0 } }
 function junta(i, s) { s = a[i]; for (i++; i <= na; i++) s = s " " a[i]; return s }
-function vuelca(abre, i, s) { s = "X" S l0 S d S (++ids) S (d ? idp[d] : 0) S abre S crudo; for (i = 1; i <= na; i++) s = s S a[i]; print s }
+function vuelca(abre, i, s) { s = "X" S l0 S d S (++ids) S (d ? idp[d] : 0) S abre S crudo; for (i = 1; i <= na; i++) s = s S a[i]; gsub(/\n/, "\036", s); print s }
+function lugar(id, l, c, lb, cb) { if (pos) print "P" S id S l S c S FNR S i S lb S cb }
 function zona(i) { for (i = 2; i <= na; i++) if (match(a[i], /zone=[^:]+/)) return substr(a[i], RSTART + 5, RLENGTH - 5); return "" }
 function limpia(i) { while (na) delete a[na--]; crudo = "" }
 function accion(t, v) { if (p[t] > pl) { pl = p[t]; lt = t; lv = v } }
 function directiva(c, x) {
   if (!na) { crudo = ""; return }
-  if (volcado) { vuelca(0); limpia(); return }
+  if (volcado) { vuelca(0); lugar(ids, l0, c0); limpia(); return }
   x = a[1]; c = d ? ctx[d] : "top"
   if (x == "include") print "I" S arch S c S l0 S junta(2)
   else if (c == "top" && x == "pid") print "H" S arch S "pid" S a[2]
@@ -45,8 +48,9 @@ function directiva(c, x) {
 }
 function abre(x) {
   x = na ? a[1] : ""
-  if (volcado) { vuelca(1); d++; idp[d] = ids; limpia(); return }
-  if (x ~ /_by_lua_block$/) { lua = 1; limpia(); return }
+  if (volcado) vuelca(x ~ /_by_lua_block$/ ? 2 : 1)
+  if (x ~ /_by_lua_block$/) { lua = 1; ll = l0; lc = c0; ol[0] = FNR; oc[0] = i; limpia(); return }
+  if (volcado) { d++; idp[d] = ids; pl0[d] = l0; pc0[d] = c0; ol[d] = FNR; oc[d] = i; limpia(); return }
   if ((x == "map" || x == "geo" || x == "split_clients") && na > 1) print "D" S arch S "variable" S a[na]
   if (x == "upstream") { ups = a[2]; print "D" S arch S "upstream" S ups }
   if (x == "server") { sv++; s1 = l0; sok = (linea ~ /^[ \t]*server[ \t]*\{/ || linea ~ /^[ \t]*server[ \t\r]*(#.*)?$/ || l0 != FNR); sn = li = crt = key = ret = rt = al = el = "" }
@@ -54,7 +58,7 @@ function abre(x) {
   ctx[++d] = x; limpia()
 }
 function cierra(resto) {
-  if (volcado) { if (d) d--; limpia(); return }
+  if (volcado && d) { lugar(idp[d], pl0[d], pc0[d], ol[d], oc[d]); d--; limpia(); return }
   if (!d) { print "E" S arch S FNR; return }
   if (ctx[d] == "location") { if (pl) print "L" S arch S sv S lp[d] S lt S lv; pl = 0 }
   if (ctx[d] == "server") print "S" S arch S sv S s1 S FNR S (sok && resto ~ /^[ \t\r]*(#.*)?$/ ? 1 : 0) S sn S li S crt S key S ret S rt S al S el
@@ -67,7 +71,7 @@ FNR == 1 { ini() }
   if (!d && substr(linea, 1, 11) == "# hekaton {" && !volcado) print "M" S arch S substr(linea, 11)
   for (i = 1; i <= n + 1; i++) {
     c = i > n ? "\n" : substr(linea, i, 1)
-    if (lua) { lua += (c == "{") - (c == "}"); continue }
+    if (lua) { lua += (c == "{") - (c == "}"); if (!lua && volcado) lugar(ids, ll, lc, ol[0], oc[0]); continue }
     if (q != "") {
       crudo = crudo c
       if (c == "\\" && i <= n) { i++; tok = tok c substr(linea, i, 1); crudo = crudo substr(linea, i, 1) } else if (c == q) q = ""; else tok = tok c
@@ -76,7 +80,7 @@ FNR == 1 { ini() }
     if (c == " " || c == "\t" || c == "\r" || c == "\n") { corta(); if (na && crudo !~ / $/) crudo = crudo " "; continue }
     if (!hay) {
       if (c == "#") { if (na && crudo !~ / $/) crudo = crudo " "; break }
-      if (!na) l0 = FNR
+      if (!na) { l0 = FNR; c0 = i }
       if (c == "\"" || c == "\047") { q = c; hay = 1; crudo = crudo c; continue }
       if (c == "}") { corta(); cierra(substr(linea, i + 1)); continue }
     }

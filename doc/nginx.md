@@ -38,14 +38,32 @@ cuando quieras, y con `a` también vuelve a donde estaba. Asignar mueve el archi
 nginx corre fuera de Docker: el contenedor tiene que publicar su puerto. Si no lo hace, Hekaton ofrece
 abrir su configuración para publicarlo.
 
-## Formulario o texto
+## Cambiar un dominio
 
-Los dominios hechos con Hekaton se abren como **formulario**: rutas, https, subida máxima, espera máxima,
-websockets y líneas extra. Los escritos a mano se editan como **texto**, en tu editor.
+`e` abre cualquier dominio en un formulario, también los escritos a mano y sin asignarlos antes. Hay dos:
 
-- `Pasar a formulario` interpreta un archivo escrito a mano. Si usa algo que el formulario no maneja, avisa
-  y lo deja como está.
-- Si cambiás a mano un archivo del formulario, Hekaton lo trata como texto y no lo pisa.
+**Por partes**, para los escritos a mano. Muestra todo lo que tiene el dominio, con su nombre en castellano y
+la directiva de nginx al lado: nombres, puertos, certificado, rutas, cabeceras, tiempos, límites.
+
+| Tecla | Acción |
+|---|---|
+| `enter` | cambiar el valor, o abrir una ruta para ver lo que tiene adentro |
+| `n` | agregar: otro dominio, una ruta, https, websockets y unas 50 cosas más; con `/` se busca |
+| `d` | quitar |
+| `c` | copiar una ruta |
+| `u` | deshacer, paso a paso |
+| `v` | ver cómo queda |
+| `x` | revisar y aplicar |
+
+Solo se toca el pedazo que cambiás: el resto del archivo, con sus comentarios, queda igual. Al agregar,
+cambiar o quitar un dominio se puede hacer en todos los bloques del sitio a la vez (http y https), y se
+actualizan las redirecciones que deja `certbot`. Si el certificado no cubre el dominio nuevo, ofrece pedirlo.
+
+**Corto**, para los creados con Hekaton: rutas, https, subida y espera máximas, websockets y líneas extra.
+En el menú del dominio, `Editar todas sus partes` lo abre con el otro formulario, y `Pasar al formulario
+corto` hace el camino inverso si el archivo no usa nada fuera de lo común.
+
+`Editar como texto` sigue estando, y hace falta para los bloques raros: lua, o un `if` nuevo.
 
 ## Qué pasa al aplicar
 
@@ -91,7 +109,7 @@ si baja de 15, algo no está renovando.
 
 - No instala nginx ni `certbot`.
 - No maneja nginx adentro de un contenedor ni en otro servidor.
-- El formulario solo usa los puertos 80 y 443. Lo demás, como texto.
+- El formulario corto solo usa los puertos 80 y 443. Para los demás está el de partes.
 - No pide certificados con comodín (`*.ejemplo.com`): se hacen con `certbot` por DNS y se eligen sus archivos.
 - Al borrar un dominio no borra su certificado.
 

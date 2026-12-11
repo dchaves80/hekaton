@@ -30,7 +30,7 @@ ng_d_sitios() { # namespace, - sin asignar, * todos
   ng_st
   # shellcheck disable=SC2016
   ng_j -r --rawfile st "$TMP/ng.st" --arg ns "$1" --arg dir "$NG_DIR/" "$JQN"'.sitios[] | select($ns == "*" or .ns == ($ns | if . == "-" then "" else . end))
-    | [.id, ((.doms[0] // "cualquiera") + (if .doms | length > 1 then " +\(.doms | length - 1)" else "" end)), (if $ns == "*" then if .ns == "" then "—" else .ns end else empty end), ir, https, estado, (if .hecho then "formulario" else "a mano" end), (.f | ltrimstr($dir) | ltrimstr("hekaton/") | ltrimstr("sites-enabled/"))] | f'
+    | [.id, ((.doms[0] // "cualquiera") + (if .doms | length > 1 then " +\(.doms | length - 1)" else "" end)), (if $ns == "*" then if .ns == "" then "—" else .ns end else empty end), ir, https, estado, (if .hecho then "formulario" else "por partes" end), (.f | ltrimstr($dir) | ltrimstr("hekaton/") | ltrimstr("sites-enabled/")), (.doms | join(" "))] | f'   # el último no se ve: es para que el filtro encuentre todos los nombres
 }
 ng_d_dest() { # namespace
   ng_st
@@ -149,7 +149,7 @@ screen_ng_sitios() { # namespace, - o *
     read_key 1; list_key && continue; a=$KEY; list_id; id=$REPLY
     if [[ $a == @(ENTER|RIGHT) && $id ]]; then
       O=('e|Editar' "a|$([[ $(ng_s "$id" .ns) ]] && echo 'Mover a otro namespace' || echo 'Asignar a un namespace')" "s|$([[ $(ng_s "$id" .off) == true ]] && echo 'Prender' || echo 'Apagar')" 'v|Ver el archivo')
-      [[ $(ng_s "$id" .hecho) == true ]] && O+=('t|Editar como texto') || O+=('f|Pasar a formulario')
+      [[ $(ng_s "$id" .hecho) == true ]] && O+=('i|Editar todas sus partes' 't|Editar como texto') || O+=('t|Editar como texto' 'f|Pasar al formulario corto')
       ng_nombre "$id"; popup "$REPLY" "${O[@]}" 'p|Probarlo ahora' 'l|Logs' 'h|Historial: atrás y adelante' 'd|Borrar' && a=$REPLY || continue
     fi
     case $a in
@@ -158,8 +158,9 @@ screen_ng_sitios() { # namespace, - o *
       r) ng_load ;; q|ESC|LEFT) return ;;
       *) [[ $id ]] || continue; f=$(ng_s "$id" .f); ng_nombre "$id"; u=$REPLY
         case $a in
-          e) if [[ $(ng_s "$id" .hecho) == true ]]; then ng_abrir "$id"; else ng_editar "$f"; fi ;;
-          t) if [[ $(ng_s "$id" .hecho) == true ]]; then confirm 'EDITAR COMO TEXTO' 'Si lo cambiás a mano, deja de abrirse como formulario.' 'Después se puede volver con «pasar a formulario».' || continue; fi; ng_editar "$f" ;;
+          e) if [[ $(ng_s "$id" .hecho) == true ]]; then ng_abrir "$id"; else screen_ng_partes "$id"; fi ;;
+          i) if [[ $(ng_s "$id" .hecho) == true ]]; then confirm 'TODAS LAS PARTES' 'Muestra todo lo que tiene el archivo, no solo lo del formulario.' 'Si cambiás algo por acá, después se sigue editando por acá.' || continue; fi; screen_ng_partes "$id" ;;
+          t) if [[ $(ng_s "$id" .hecho) == true ]]; then confirm 'EDITAR COMO TEXTO' 'Si lo cambiás a mano, deja de abrirse con el formulario corto.' 'Después se puede volver con «pasar al formulario corto».' || continue; fi; ng_editar "$f" ;;
           f) ng_a_formulario "$id" ;; a) ng_mover "$id" ;; s) ng_prender "$id" ;; d|DEL) ng_borrar "$id" ;;
           p) ng_probar_sitio "$id" ;;
           v) local -a PKEYS=('e|editar como texto' 'o|el archivo completo'); [[ $(ng_s "$id" .unico) == true ]] && PKEYS=('e|editar como texto')
@@ -303,26 +304,30 @@ ng_conts() { # contenedor, puerto de adentro, dirección a la que llega nginx (v
   docker ps -q | xargs -r docker inspect | jq -r '.[] | .Name[1:] as $n | .HostConfig.NetworkMode as $m | (.NetworkSettings.Ports // {}) as $p
     | if $m == "host" then [$n, "", "host"] elif $p == {} then [$n, "", ""] else $p | to_entries[] | select(.key | endswith("/tcp")) | [$n, (.key | split("/")[0]), ([.value[]? | select(.HostIp | contains(":") | not) | (if .HostIp == "0.0.0.0" or .HostIp == "" then "127.0.0.1" else .HostIp end) + ":" + .HostPort][0] // "")] end | join("\u001f")' | sort
 }
-ng_dest_nuevo() { # archivo con los destinos: suma uno. REPLY = su nombre
-  local D=$1 o n p d c='' dir='' nom='' id; local -a O=() A=()
+ng_pick_dir() { # título: deja PD_C contenedor, PD_D dirección, vacía si hay que escribirla
+  local o n p d id; local -a O=() A=(); PD_C='' PD_D=''
   while :; do
     O=(); command -v docker >/dev/null && O+=('c|Un contenedor de Docker'); O+=('u|Una dirección que ya usa otro sitio' 'd|Escribir la dirección')
-    popup 'DESTINO NUEVO ▸ ¿CUÁL?' "${O[@]}" || return 1; o=$REPLY; O=() A=()
+    popup "$1" "${O[@]}" || return 1; o=$REPLY; O=() A=()
     case $o in
+      d) return 0 ;;
       c) spin 'Mirando los contenedores…' ng_conts || { err_text; toast err "$REPLY"; continue; }
         while IFS=$US read -r n p d; do [[ $n ]] || continue; A+=("$n$US$d"); case $d in host) d='usa la red del equipo' ;; '') d='sin puerto publicado' ;; *) d="$d → $p" ;; esac; fit "$n" 26; O+=("${#A[@]}|$REPLY $d"); done <"$TMP/out"
         ((${#O[@]})) || { toast info 'No hay contenedores en marcha'; continue; }
-        popup 'CONTENEDOR' "${O[@]}" || continue; IFS=$US read -r c dir <<<"${A[REPLY - 1]}"; nom=$c
-        if [[ ! $dir ]]; then
-          confirm 'SIN PUERTO PUBLICADO' "$c no publica ningún puerto, y nginx corre fuera de Docker:" 'así no puede llegar a él.' '' '¿Abrir su configuración para publicarlo?' 'Conviene con 127.0.0.1, para que solo entre nginx.' || continue
-          id=$(docker inspect --type container --format '{{.Id}}' "$c" 2>/dev/null); ct_config "$id"; continue
-        fi; [[ $dir == host ]] && dir='127.0.0.1:' ;;
+        popup 'CONTENEDOR' "${O[@]}" || continue; IFS=$US read -r PD_C PD_D <<<"${A[REPLY - 1]}"
+        if [[ ! $PD_D ]]; then
+          confirm 'SIN PUERTO PUBLICADO' "$PD_C no publica ningún puerto, y nginx corre fuera de Docker:" 'así no puede llegar a él.' '' '¿Abrir su configuración para publicarlo?' 'Conviene con 127.0.0.1, para que solo entre nginx.' || continue
+          id=$(docker inspect --type container --format '{{.Id}}' "$PD_C" 2>/dev/null); ct_config "$id"; continue
+        fi; [[ $PD_D == host ]] && PD_D='127.0.0.1:'; return 0 ;;
       u) while read -r d n; do A+=("$d"); fit "$d" 24; O+=("${#A[@]}|$REPLY $n"); done < <(ng_j -r '[.sitios[] | . as $s | .rutas[] | select((.d // "") != "") | {d, n: ($s.doms[0] // "_")}] | group_by(.d)[] | "\(.[0].d) \([.[].n] | unique | .[:3] | join(", "))"')
         ((${#O[@]})) || { toast info 'Ningún sitio tiene destinos todavía'; continue; }
-        popup 'DIRECCIÓN' "${O[@]}" || continue; dir=${A[REPLY - 1]} ;;
+        popup 'DIRECCIÓN' "${O[@]}" || continue; PD_D=${A[REPLY - 1]}; return 0 ;;
     esac
-    ng_dest_form "$D" "$nom" "$dir" "$c" http && return 0
   done
+}
+ng_dest_nuevo() { # archivo con los destinos: suma uno. REPLY = su nombre
+  local PD_C PD_D
+  while ng_pick_dir 'DESTINO NUEVO ▸ ¿CUÁL?'; do ng_dest_form "$1" "$PD_C" "$PD_D" "$PD_C" http && return 0; done; return 1
 }
 ng_dest_form() { # archivo nombre dirección contenedor protocolo [nombre_fijo]: REPLY = nombre
   local D=$1 fijo=${6:-} n d; n=$(tr 'A-Z_.' 'a-z--' <<<"$2" | tr -cd 'a-z0-9-')
@@ -541,7 +546,7 @@ ng_sitio_texto() { # hay_certificado: deja el archivo en $TMP/ng.sal
   ng_texto "$MAN" "$ns" "$sitio" "$1" "$DES" "$TMP/ng.sal" 2>"$TMP/err" || { err_text; toast err "$REPLY"; return 1; }
 }
 ng_aplicar() { # rc 0 si quedó aplicado. Usa las variables de screen_ng_site
-  local dst d c hay=true pedir=0 rc nota old="$TMP/ng.old" p; local -a DD Q
+  local dst d c hay=true pedir=0 rc nota old="$TMP/ng.old" p; local -a DD
   (($(ng_get '.rutas | length'))) || { toast err 'No tiene ninguna ruta: agregá una con n'; return 1; }
   ng_repe "$(ng_get '.doms | join(" ")')" "$f" || return 1
   ng_sitio_texto true || return 1; dst=${f:-$NG_DIR/hekaton/$ns/$sitio.conf}; [[ ! $f && ( -e $dst || -e $dst.apagado ) ]] && { toast err "Ya hay un archivo ${dst##*/} en $ns: prendelo o borralo"; return 1; }
@@ -552,27 +557,29 @@ ng_aplicar() { # rc 0 si quedó aplicado. Usa las variables de screen_ng_site
   if [[ $(ng_get .https) == le ]]; then
     ng_priv 'Mirando el certificado…' ng_le_hay "$c" "${DD[@]}"; rc=$?
     case $rc in 0) ;; 100) return 1 ;; 1) hay=false pedir=1 ;; *) pedir=1 ;; esac
-    if ((pedir)); then
-      Q=("${DD[*]}" '' "$([[ $hay == true ]] && echo 'El certificado que tiene no cubre todos sus dominios, o está vencido.' || echo 'Todavía no tiene certificado.')" "Se le puede pedir a Let's Encrypt, aceptando sus condiciones de uso." '' 'Para eso el dominio tiene que apuntar a este servidor' 'y el puerto 80 tiene que estar abierto a internet.')
-      for d in "${DD[@]}"; do getent ahosts "$d" >/dev/null 2>&1 || Q+=("⚠ $d todavía no apunta a ningún lado"); done
-      local -a POPUP_TXT=("${Q[@]:0:ROWS - 12}" ''); popup_txt 'CERTIFICADO' 'p|Aplicar y pedirlo ahora' "d|$([[ $hay == true ]] && echo 'Aplicar y seguir con el que tiene' || echo 'Aplicar sin https por ahora')" || return 1
-      [[ $REPLY == p ]] || pedir=0
-    fi
+    ((pedir)) && { ng_le_pregunta "$hay" "${DD[@]}" || return 1; [[ $REPLY == p ]] || pedir=0; }
   fi
   if [[ $conv ]]; then nota='pasado a formulario'; elif [[ $f ]]; then nota='cambiado'; else nota='creado'; fi
   ng_sitio_texto "$hay" && ng_grabar "$nota" || return 1
   if ((pedir)); then
     local cn=${c%/*}; ng_priv "Pidiendo el certificado a Let's Encrypt…" ng_le "${cn##*/}" "$NG_ACME" "$NG_BIN" "${DD[@]}"; rc=$?
-    if ((rc)); then
-      cp "$TMP/err" "$TMP/ng.certbot"; ng_load
-      { echo '## No se pudo obtener el certificado'; echo; [[ $hay == false ]] && { echo 'El dominio quedó andando sin https. Cuando esté arreglado, abrilo y tocá x para reintentar.'; echo; }; sanitize <"$TMP/ng.certbot" | tail -n 25; } >"$TMP/ng.msj"
-      PMODE=text pager 'CERTIFICADO' 0 cat "$TMP/ng.msj"; return 0
-    fi
+    ((rc)) && { ng_le_mal "$([[ $hay == false ]] && echo 'El dominio quedó andando sin https. Cuando esté arreglado, abrilo y tocá x para reintentar.')"; return 0; }
     ng_load || return 0
     [[ $hay == false ]] && { f=$dst; ng_hash "$f"; huella=$REPLY; ng_sitio_texto true && ng_grabar 'con certificado' || return 0; }
   fi
   ng_load; ((NG_PARADO)) && { ng_bien 'Guardado'; return 0; }
   d=${DD[0]/#\*/prueba}; [[ $(ng_get .https) == no ]] && p=0 || p=1; spin "Probando $d…" ng_pide "$d" "$p"; ng_codigo "$d" "$(<"$TMP/out")"; return 0
+}
+ng_le_pregunta() { # hay_certificado dominios...: REPLY = p pedirlo, d seguir sin pedirlo
+  local hay=$1 d; shift
+  local -a Q=("$*" '' "$([[ $hay == true ]] && echo 'El certificado que tiene no cubre todos sus dominios, o está vencido.' || echo 'Todavía no tiene certificado.')" "Se le puede pedir a Let's Encrypt, aceptando sus condiciones de uso." '' 'Para eso el dominio tiene que apuntar a este servidor' 'y el puerto 80 tiene que estar abierto a internet.')
+  for d; do getent ahosts "$d" >/dev/null 2>&1 || Q+=("⚠ $d todavía no apunta a ningún lado"); done
+  local -a POPUP_TXT=("${Q[@]:0:ROWS - 12}" ''); popup_txt 'CERTIFICADO' 'p|Aplicar y pedirlo ahora' "d|$([[ $hay == true ]] && echo 'Aplicar y seguir con el que tiene' || echo 'Aplicar sin https por ahora')"
+}
+ng_le_mal() { # cómo quedó el dominio: muestra por qué certbot no pudo
+  cp "$TMP/err" "$TMP/ng.certbot"; ng_load
+  { echo '## No se pudo obtener el certificado'; echo; [[ $1 ]] && { echo "$1"; echo; }; sanitize <"$TMP/ng.certbot" | tail -n 25; } >"$TMP/ng.msj"
+  PMODE=text pager 'CERTIFICADO' 0 cat "$TMP/ng.msj"
 }
 ng_grabar() { # nota: aplica $TMP/ng.sal en dst
   plan_new; ng_base "$ns" || return 1

@@ -749,3 +749,117 @@ $bak/$i.txt
 $d0/$t.conf
 .conf
 $NG_DIR/sites-available/${p##*/}
++dom|s|+|
++loc|sl|+|
+proxy_pass|li|+|
++https|s|+|
++ws|l|+|
+client_max_body_size|sl|t|50m
+proxy_read_timeout|sl|t|120s
+proxy_set_header|sl|p|X-Forwarded-Proto $scheme
+add_header|sli|p|X-Frame-Options SAMEORIGIN
+listen|s|t|443 ssl
+index|sl|t|index.html
+try_files|sl|t|$uri $uri/ /index.html
+expires|sl|t|30d
+autoindex|sl|o|on
+error_page|sl|p|404 /404.html
+auth_basic_user_file|sl|t|/etc/nginx/.htpasswd
+allow|sl|t|192.168.0.0/24
+deny|sl|t|all
+limit_rate|sl|t|500k
+gzip|sl|o|on
+gzip_types|sl|t|text/css application/javascript application/json
+proxy_send_timeout|sl|t|120s
+proxy_connect_timeout|sl|t|10s
+proxy_buffering|sl|o|off
+proxy_request_buffering|sl|o|off
+proxy_http_version|sl|t|1.1
+proxy_cache_bypass|sl|t|$http_upgrade
+proxy_redirect|sl|t|off
+proxy_hide_header|sl|t|X-Powered-By
+proxy_ssl_server_name|sl|o|on
+proxy_ssl_verify|sl|o|off
+server_tokens|sl|o|off
+default_type|sl|t|text/plain
+charset|sl|t|utf-8
+fastcgi_pass|l|t|unix:/run/php/php-fpm.sock
+fastcgi_param|sl|p|SCRIPT_FILENAME $document_root$fastcgi_script_name
+ssl_protocols|s|t|TLSv1.2 TLSv1.3
+ssl_ciphers|s|t|HIGH:!aNULL:!MD5
+ssl_dhparam|s|t|/etc/nginx/dhparam.pem
+ssl_prefer_server_ciphers|s|o|off
+http2|s|o|on
+server|u|t|127.0.0.1:3001
+keepalive|u|t|16
+least_conn|u|v|
+ip_hash|u|v|
++grupo|s|+|
++otra|*|+|
+http/2
+$TMP/np.x
+.[] | select(.id == \$i) | $2
+$DIR/lib/nginx_ed.awk
+location
+if
+deny
+allow
+ssl_certificate
+.[] | select(.n == $n) | .id
+$TMP/np.u$NU
+$TMP/np.u
+server_name$o
+server_name $w;
+[.[] | select(.p == $i)] | length + 1
+(\$host = $v)
+if (\$host = $w)
+return $x
+proxy_pass $REPLY
+proxy_pass ${F_VAL[1]}://$REPLY$u
+proxy_http_version
+proxy_http_version 1.1
+proxy_http_version 1.1;
+upgrade
+proxy_set_header
+proxy_set_header $2 $3
+proxy_set_header $2 $3;
+/index.html
+${x%/}\$request_uri
+location $r {
+NR >= a && NR <= b { s = $0; if (NR == b) s = substr(s, 1, d); if (NR == a) { match(s, /^[ \t]*/); s = substr(s, 1, RLENGTH) substr(s, c) } print s }
+.[$v + $n - 1].id
+location $2
+listen
+ssl
+443 ssl
+http2
+listen $i;
+true
+listen [::]:$i;
+on
+$TMP/np.man.json
+acme-challenge
+any(.ups[]; .n == $n)
+server $REPLY;
+upstream $n {
+$TMP/np.valor
+location $REPLY
+$k off
+$k on
+proxy_pass
+n|No
++$US● https$US$US
+▞▞ HTTPS
+▞▞ HTTP
+$TMP/np.conf
+$TMP/np.json
+$TMP/np.ori.json
+.bl[].n
+enter|
+FO[-1]
+if .n then .id else .p end
+.b and (.n | not) and (.lua | not)
+${c%/*}/privkey.pem
+any(.sitios[]; .crt == $c and .f != $f)
+/etc/letsencrypt/live/${DD[0]}-hekaton/fullchain.pem
+$k/privkey.pem
