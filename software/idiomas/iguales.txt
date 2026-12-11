@@ -564,3 +564,188 @@ p|PODS|$v
 · ${D[ingress]} ingress
 titan_$1_$q
 ╱╱ MANAGE EVERYTHING ╱╱ %(%H:%M:%S)T ╱╱
+nginx/[0-9.]+
+--conf-path=[^ ]+
+/etc/nginx/nginx.conf
+--pid-path=[^ ]+
+/run/nginx.pid
+$TMP/ng.json
+^# hekaton {
+$TMP/ng.$BASHPID
+$DIR/lib/nginx.awk
+$w.conf
+hekaton/*/*.apagado
+conf.d/*.apagado
+sites-available/*
+server_name
+^[UDE]$US
+$w.off
+$w.todo
+$NG_DIR/hekaton
+nginx
+$w.json
+.inc[]
+$NG_DIR/sites-enabled/zz-hekaton.conf
+/*.conf
+$p/zz-hekaton.conf
+map $http_upgrade $hekaton_upgrade {\n    default upgrade;\n    %s      close;\n}\n
+include %s/hekaton/*/*.conf;\n
+$TMP/ng.root.sh
+$bak/antes
+${a%/*}/.hekaton.$$
+$bak/prueba
+\[(emerg|alert|crit|error)\]
+$d0/registro
+$d0/1.conf
+$d0/$n.conf
+$d0/origen
+$3 -s reload
+systemctl reload nginx
+$TMP/ng.plan
+$TMP/ng.p
+$TMP/ng.p$PN
+$TMP/ng.hook
+$NG_DIR/hekaton/$1
+$NG_DIR/hekaton/
+_destinos-${f##*/}
+fuera-${f//\//-}
+s/^nginx: //; s/^[0-9/]+ [0-9:]+ //; s/\[emerg\] ([0-9]+#[0-9]+: )?//
+/^[-+ ]?# hekaton \{/d; s/^([-+ ]?[ \t]*(proxy_set_header|fastcgi_param|set|add_header)[ \t]+[^ \t]*(auth|token|secret|passw|key|clave)[^ \t]*[ \t]+)[^$;]+;/\1••••••;/I; s#(://[^/@ :]+:)[^/@ ]+@#\1••••••@#g
+# hekaton %s\n
+.sum = $s
+map({key: .n, value: .e}) | from_entries
+.doms[0]
+· namespace $2
+$NG_DIR/hekaton/$1/_destinos.conf
+http
+sum
+$TMP/ng.dt
+{v: 1, destinos: .}
+$TMP/ng.df
+$TMP/ng.st.$BASHPID
+: </dev/tcp/$h/${d##*:}
+prueba
+s/notAfter=//p
+C $1 $(( ($(date -d
++%s) - $(date +%s)) / 86400 )) $m
+$TMP/ng.st
+le
+proxy
+^https?://
+return
+^(https?:|/|\\$)
+hekaton/
+sites-enabled/
+https
+https://
+$TMP/ng.rows
+.sitios[] | select(.id == \$id) | $2
+$TMP/ng.da
+$TMP/ng.db
+NAMESPACE|20
+c|nginx.conf
+$TMP/ng.prueba
+/var/log/nginx/access.log
+/var/log/nginx/error.log
+[.sitios[] | select(.ns == $n)] | length
+_destinos-$1
+LOGS ▸ $3
+NAMESPACE|14
+HTTPS|8
+NGINX ▸ $t
+l|Logs
+if .ssl then 1 else 0 end
+[.sitios[] | select(.off | not) | .f] | unique[] | select(. != $f)
+(^|[^A-Za-z0-9_])$n([^A-Za-z0-9_]|\$)
+.defs[] | select(.f == $f) | .n
+$NG_DIR/sites-enabled/${f##*/}
+$NG_DIR/conf.d/
+$f.apagado
+$NG_DIR/sites-enabled/
+$NG_DIR/sites-available/${f##*/}
+$NG_DIR/sites-available/
+$TMP/ng.editar.conf
+${2##*/}.conf
+$TMP/ng.mv
+all(.bl[]; .ok)
+$NG_DIR/sites-enabled
+$NG_DIR/hekaton/$ns/$arch.conf
+.doms | length
+(.sitios[] | select(.id == $id)) as $s | [.carga[] | select(.f == $s.f) | select(.doms as $d | ($d == [] and $s.doms == []) or any($d[]; . as $x | $s.doms | index($x) != null)) | .n]
+.fichas[$f] | del(.sum)
+dest
+$NG_VAR/$k/origen
+$NG_DIR/sites-enabled/$arch
+$NG_DIR/sites-available/$arch
+${REPLY%/*}/$arch.conf
+/tcp
+http,https
+any(.[]; .n == $n and .n != $v)
+[.[] | select(.n != $n and .n != $v)] + [{n: $n, d: $d, e: $e, c: $c}] | sort_by(.n)
+$TMP/ng.dest.json
+$1 == n { print $6 }
+map(select(.n != $n))
+.[] | select(.n == $n) | .e
+_destinos-$ns
+$TMP/ng.re.f
+$TMP/ng.re.t
+^https?://$1_$2(/|\$)
+Let's Encrypt
+spa
+redir
+sigue
+cod
+raw
+.rutas[\$i].$2 // false
+.rutas[$i].t
+.rutas[$i].r
+websockets
+.rutas[$i].v
+.rutas[$i].cod
+[.rutas | to_entries[] | select(.key != $i and .value.r == $r)] | length > 0
+.rutas[$i].r = $r
+.rutas[$i] |= (.r = $r | .x = $x | .ws = $w)
+$TMP/ng.extra.conf
+$1 = (\$x | sub(\"\\\\s+\$\"; \"\"))
+HTTPS
+.doms[]
+/etc/letsencrypt/live/$n/fullchain.pem
+any(.sitios[]; .crt == $c and .id != $s)
+/etc/letsencrypt/live/$n-hekaton/fullchain.pem
+fullchain.pem$
+privkey.pem
+$TMP/ng.man.json
+$TMP/ng.des.json
+.rutas[0].extra
+$TMP/ng.conv
+$TMP/ng.ori.json
+NGINX ▸ $ns ▸
+.doms[$i]
+.doms[$i] = $d | .doms |= reduce .[] as $x ([]; if index($x) then . else . + [$x] end)
+.rutas[$i].extra
+.$id |= not
+.max = $v
+.esp = $v
+.rutas | length - 1
+$TMP/ng.sal
+del(.doms[$i])
+del(.rutas[$i])
+$TMP/ng.old
+.rutas | length
+$TMP/ng.certbot
+$TMP/ng.msj
+$NG_VAR/$1/registro
+$NG_VAR/$1/$2.conf
+$NG_VAR/$1/$3.conf
+$NG_VAR/$k/$r.conf
+$p.apagado
+$d/registro
+s/^fuera-//
+n|NGINX|
+${n%.conf}.conf
+https?://([^/$]+)
+\\$(request_uri|uri)$
+$bak/$i.txt
+$d0/$t.conf
+.conf
+$NG_DIR/sites-available/${p##*/}

@@ -55,7 +55,7 @@ screen_home() {
     if [[ -f $TMP/home ]]; then
       nm=0 ver=-; while read -r k a; do case $k in v) ver=$a ;; r) on=$a ;; p) pa=$a ;; s) off=$a ;; i) img=$a ;; d) dang=$a ;; x) ctx=$a ;; esac; done <"$TMP/home"
       rm -f "$TMP/home"; DOCKER_V=$ver; IDLE="docker $ver · context ${ctx:-?}"
-      [[ $ver == - ]] && { on=0 pa=0 off=0 img=0; IDLE='NO DOCKER SIGNAL · try: sudo systemctl start docker'; }
+      [[ $ver == - ]] && { on=0 pa=0 off=0 img=0; IDLE='NO DOCKER SIGNAL · try: sudo systemctl start docker'; command -v docker >/dev/null || IDLE='no Docker on this machine'; }
     fi
     ((fresh)) && { reg_load; fresh=0 nm=0 nc=0; gt_load; for l in "${R_USER[@]}" "${G_USR[@]}"; do [[ $l ]] && ((++nc)); done
       for k in gitea github; do
@@ -65,7 +65,7 @@ screen_home() {
     if ((!nm)); then   # el menú se rearma solo si cambió algún dato, no en cada cuadro
     M=("c|CONTAINERS|$on running of $((on + pa + off))" "i|IMAGES|$img local" 'h|DOCKER HUB|search and pull' "m|MY REPOS|${R_USER[0]:-no account}"
        "r|REGISTRIES|$(pl $((${#R_NAME[@]} - 1)) remote remote; echo "$REPLY")"
-       "t|GITEA|${gtl:0:18}" "g|GITHUB|${ghl:0:18}" "3|K3S|$(k_bin && echo 'read only' || echo 'not installed')" "a|CREDENTIALS|$(pl $nc saved saved; echo "$REPLY")" 's|SYSTEM|disk and engine' "b|ABOUT|version $VERSION")
+       "t|GITEA|${gtl:0:18}" "g|GITHUB|${ghl:0:18}" "3|K3S|$(k_bin && echo 'read only' || echo 'not installed')" "n|NGINX|$(ng_bin && echo 'domains & proxies' || echo 'not installed')" "a|CREDENTIALS|$(pl $nc saved saved; echo "$REPLY")" 's|SYSTEM|disk and engine' "b|ABOUT|version $VERSION")
     for l in "${PROXIMAS[@]}"; do IFS='|' read -r k a b <<<"$l"; M+=("$k|$a|coming soon"); done
     M+=('q|DISCONNECT|'); nm=${#M[@]}
     [[ ! $ver ]] && M[0]='c|CONTAINERS|···' M[1]='i|IMAGES|···'
@@ -86,7 +86,7 @@ screen_home() {
     for ((i = 0; i < n; i++)); do put ''; done
     for l in "${LG[@]}"; do put "${SPACES:0:pad}$l"; done
     printf -v d '╱╱ MANAGE EVERYTHING ╱╱ %(%H:%M:%S)T ╱╱' -1
-    ((ROWS > 16)) && put "${SPACES:0:(COLS > ${#d} ? (COLS - ${#d}) / 2 : 0)}$RED2$d"; ((ROWS > 18)) && put ''
+    ((ROWS > 16)) && put "${SPACES:0:(COLS > ${#d} ? (COLS - ${#d}) / 2 : 0)}$RED2$d"; ((ROWS > 24)) && put ''
     pad=$((side ? (COLS - 46 - WH_W) / 2 : (COLS - 42) / 2)); ((pad < 0)) && pad=0
     for ((row = 0; row < nr; row++)); do
       l="${SPACES:0:42}"
@@ -111,7 +111,7 @@ screen_home() {
     for i in "${!M[@]}"; do [[ ${M[i]%%|*} == "$KEY" ]] && cur=$i; done
     case $KEY in
       c) screen_containers ;; i) screen_images ;; h) screen_hub ;; m) screen_hub mios ;; r) screen_registries ;;
-      3) screen_k8s ;; v) screen_certs ;; t) screen_forge gitea ;; g) screen_forge github ;; a) screen_creds ;; l) conf_edit '.lang = $l' --arg l "$([[ $IDIOMA == es ]] && echo en || echo es)"; OTRO_IDIOMA=1; return ;; s) pager 'SYSTEM · measuring the disk may take a while' 0 sys_info ;; b) PMODE=text pager 'ABOUT' 0 acerca ;; q) return ;;
+      3) screen_k8s ;; n) screen_nginx ;; v) screen_certs ;; t) screen_forge gitea ;; g) screen_forge github ;; a) screen_creds ;; l) conf_edit '.lang = $l' --arg l "$([[ $IDIOMA == es ]] && echo en || echo es)"; OTRO_IDIOMA=1; return ;; s) pager 'SYSTEM · measuring the disk may take a while' 0 sys_info ;; b) PMODE=text pager 'ABOUT' 0 acerca ;; q) return ;;
       ?) for i in "${!PROXIMAS[@]}"; do [[ ${PROXIMAS[i]%%|*} == "$KEY" ]] && locked "$i"; done ;;
     esac
     [[ $KEY == TICK || $KEY == NONE ]] || last=-99 fresh=1

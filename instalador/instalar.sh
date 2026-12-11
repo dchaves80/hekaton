@@ -105,7 +105,7 @@ main() {
   bajar
   copiar
   info "listo: $V en $DIR"
-  hay docker || hay kubectl || hay k3s || ojo 'falta Docker, y HEKATON lo necesita para abrir: https://docs.docker.com/engine/install/'
+  hay docker || hay kubectl || hay k3s || hay nginx || [ -x /usr/sbin/nginx ] || ojo 'falta Docker, y HEKATON lo necesita para abrir: https://docs.docker.com/engine/install/'
   case ":$PATH:" in *":$BIN:"*) ;; *) ojo "$BIN no está en tu PATH: agregalo para usar los comandos" ;; esac
   otro=$(command -v hekaton || :)
   if [ "$otro" ] && [ "$(readlink -f "$otro")" != "$(readlink -f "$BIN/hekaton")" ]; then ojo "hay otro hekaton antes en tu PATH: $otro"; fi

@@ -28,6 +28,7 @@ Van como variables antes de `sh`, por ejemplo `curl ... | HEKATON_USUARIO=1 sh -
     curl -sfL https://raw.githubusercontent.com/dchaves80/hekaton/main/instalador/desinstalar.sh | sh -
 
 Sin internet, `hekaton-uninstall.sh` hace lo mismo. Deja tus cuentas y tu configuración.
+Los sitios de nginx siguen funcionando: son archivos comunes en `/etc/nginx/hekaton`.
 
 Para borrar también las cuentas, las claves del llavero, los borradores y los historiales de
 despliegues de tu usuario:
@@ -39,9 +40,9 @@ la contraseña después de `--purgar`.
 
 ## Requisitos
 
-- Linux, bash 5 o más nuevo, Docker (o `kubectl`/`k3s`, para usarlo solo con un clúster), `jq` 1.6 o más nuevo, `curl` y `flock` (de util-linux). `git` para clonar.
+- Linux, bash 5 o más nuevo, Docker (o `kubectl`, `k3s` o `nginx`, para usarlo solo con eso), `jq` 1.6 o más nuevo, `curl` y `flock` (de util-linux). `git` para clonar.
 - Opcionales: `bat` (archivos con colores), `gh` (entrar a GitHub por el navegador),
-  `openssl` (ver certificados no reconocidos) y
+  `openssl` (ver certificados y sus vencimientos), `certbot` (certificados para nginx) y
   `secret-tool` de libsecret (llavero).
 
 [← Índice](../README.md)
