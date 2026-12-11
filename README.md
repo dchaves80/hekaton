@@ -34,3 +34,6 @@ curl -sfL https://raw.githubusercontent.com/dchaves80/hekaton/main/instalador/de
 | [GitHub](doc/github.md) | cómo conectarse y qué cambia respecto de Gitea |
 | [Límites](doc/limites.md) | lo que no hace, o no puede hacer |
 | [Desarrollo](doc/desarrollo.md) | estructura, traducción y versiones |
+| [nginx por dentro](doc/nginx-por-dentro.md) | cómo lee, cambia y aplica la configuración |
+| [Pruebas](doc/pruebas.md) | entorno de prueba y qué revisar antes de publicar |
+| [Historial](CHANGELOG.md) | qué trajo cada versión |

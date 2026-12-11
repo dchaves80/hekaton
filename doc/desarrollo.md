@@ -9,10 +9,11 @@ Es bash puro: no se compila. Para probar los cambios sin instalar:
     software/      el programa, tal como se instala
     instalador/    instalar.sh y desinstalar.sh
     doc/           esta documentación
+    pruebas/       entorno de prueba, no se instala
 
 ## Archivos de `software/`
 
-hekaton            arranque, opciones y limpieza
+    hekaton            arranque, opciones y limpieza
     lib/theme.sh       colores y arte ASCII
     lib/tui.sh         motor: teclado, cuadros, listas, menús, formularios, visor
     lib/docker.sh      contenedores e imágenes
@@ -44,7 +45,11 @@ Después de cada cambio en `software/lib/` hay que correr:
 
     python3 software/idiomas/generar.py
 
-Avisa si quedó algún texto sin traducir.
+Avisa si quedó algún texto sin traducir. Los que se escriben igual en los dos idiomas van en
+`software/idiomas/iguales.txt`.
+
+Traduce todo lo que esté entre comillas, también los códigos internos. Un código no puede llamarse igual que
+un texto: `'+ruta'` pasaba a ser `'+path'` en un lugar y no en otro, y en inglés Hekaton se cerraba.
 
 ## Probar el instalador
 
@@ -55,7 +60,12 @@ Con un paquete hecho de los cambios ya guardados en git, sin publicar nada:
 
 ## Publicar una versión
 
-El curl instala lo que haya en `main`. Para que se pueda pedir una versión concreta, se cambia
-`VERSION` en `software/hekaton` y se sube una etiqueta con `v` adelante, por ejemplo `v2.0.0`.
+El curl instala lo que haya en `main`: subir a `main` es publicar. Por eso se trabaja en otra rama.
+
+1. Revisar la lista de [Pruebas](pruebas.md).
+2. Cambiar `VERSION` en `software/hekaton` y anotar los cambios en `CHANGELOG.md`.
+3. Pasar la rama a `main` y subirla con una etiqueta con `v` adelante, por ejemplo `v2.6.0`. La etiqueta
+   permite instalar esa versión con `HEKATON_VERSION=2.6.0`.
+4. Instalar con el curl en un contenedor limpio, y comprobar `hekaton --version`.
 
 [← Índice](../README.md)
